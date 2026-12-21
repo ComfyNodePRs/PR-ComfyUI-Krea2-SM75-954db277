@@ -6,7 +6,7 @@
 
 An original Moody v4 checkpoint took about **49.43 s per image** in our early recorded sessions. Our direct W4A4 conversion and exact CUDA specialization subsequently achieved **13.889 s** for a warm 896 × 1152 image on an RTX 2070 Super with 8 GiB VRAM, using eight sampling steps. In the fixed-W4A4 comparison, our CUDA kernels cut time by a further **15.55%**. All **15 out of 15** matched renders with Krea2-SM75 have identical native RGB, including the warm-ups.
 
-[Get the example workflow](workflows/krea2-w4a4.json) · [Install from source](#install-from-source) · [Compare with Turing Utils](#comparison-with-turing-utils) · [Measurements and reproduction](benchmarks/comparison.md)
+[Get the example workflow](workflows/krea2-w4a4.json) · [Install from source](#install-from-source) · [Compare with Turing Utils](#comparison-with-turing-utils) · [Cloud validation](#cloud-validation) · [Measurements and reproduction](benchmarks/comparison.md)
 
 ## From original checkpoints to optimized inference
 
@@ -79,6 +79,36 @@ On the two shared seeds between the short and long Turbo series, the W8A8 time a
 
 The current head-to-head series contains 61 completed jobs, including 42 warm measurements. [Full per-seed timings, graph and RGB checks, VRAM and fidelity metrics](benchmarks/comparison.md) · [Machine-readable evidence](benchmarks/turing-utils-comparison.json).
 
+## Cloud validation
+
+We reproduced the additional CUDA kernel improvements on two independent Tesla T4 workers in Colab and Kaggle. Each paired comparison uses the same converted checkpoint, graph, prompt and seed. All **44/44 paired T4 images matched stock RGB**, including the initial jobs and the exact laptop-encoder trial.
+
+| Official Krea 2 Turbo W4A4 | Colab stock → SM75 | Kaggle stock → SM75 |
+|---|---:|---:|
+| 896 × 1152 | 27.883 → **21.702 s** | 25.955 → **22.683 s** |
+| 1232 × 1632 | 68.323 → **55.951 s** | 69.101 → **55.492 s** |
+| 1504 × 2000 | 124.809 → **99.041 s** | 124.853 → **98.551 s** |
+
+For official Turbo at 1 MP, Colab's published scaled FP8 baseline was 56.042 s. Our direct BF16 → W4A4 weight conversion with native execution brought this to 27.883 s. With the additional SM75 kernels the same W4A4 file took 21.702 s (22.17% less time for the fixed-weight pair, and 61.28% less time across the FP8-to-W4A4-plus-kernels comparison).
+
+![Official Krea 2 Turbo on Colab T4, same seed and different weight representations](benchmarks/images/cloud-krea2-quality-seed27001.png)
+
+The images above illustrate the weight conversion comparison. For the kernel-only experiments, each accelerated image matches the corresponding native image with the same weights.
+
+| Exact Turbo18plus v4 W4A4 | Colab T4 stock → SM75 | Kaggle T4 stock → SM75 | Colab L4, native Ada |
+|---|---:|---:|---:|
+| 896 × 1152 | 25.806 → **21.697 s** | 25.890 → **21.736 s** | 9.879 s |
+| 1248 × 1600 | 67.102 → **55.316 s** | 66.698 → **54.296 s** | 23.493 s |
+| 1536 × 1952 | 123.787 → **97.101 s** | 121.816 → **95.267 s** | 39.326 s |
+
+The 1 MP rows use the median of three warm jobs; the larger sizes use one matched warm job each. The two exact v4 checkpoint files were verified by their original SHA-256 on all three workers. The L4 series evaluates our converted weights through the native Ada backend. Our SM75 CUDA kernels target Turing. Cross-device RGB hashes differed even with identical weight files. The within-device T4 results retained the same RGB when the kernel extension was enabled.
+
+[Exact v4 images on T4](benchmarks/images/cloud-turbo-v4-quality-seed26011.png) · [Exact local pipeline on laptop and T4](benchmarks/images/local-kaggle-exact-pipeline.png) · [Official Turbo on L4](benchmarks/images/cloud-l4-krea2-quality-seed27001.png) · [Exact v4 on L4](benchmarks/images/cloud-l4-turbo-v4-quality-seed26011.png).
+
+The original 896 × 1152 W4A4 Colab T4 PNGs for seed 26011 are available separately ([stock](examples/cloud-t4-26011/stock.png), [Krea2-SM75](examples/cloud-t4-26011/krea2-sm75.png)). Both decode to the RGB SHA-256 `8bc64c933f10959961c8f2639caca863a61d98d50a104ea8962b276f10d7d2ae`.
+
+[Full cloud report](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/cloud-validation-20261221.md) · [Timing and RGB hash data](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/cloud-validation.json) · [Cloud charts](https://github.com/Lotargo/sm75-quant-lab/blob/main/charts/README.md) · [Cloud reproduction](https://github.com/Lotargo/sm75-quant-lab/blob/main/docs/reproduce.md#reproduce-the-cloud-series).
+
 ## Example workflows
 
 The extension activates automatically at ComfyUI startup. Both examples contain nine standard ComfyUI nodes, with a fixed seed, eight Euler/simple steps, CFG 1 and a 896 × 1152 latent.
@@ -112,7 +142,7 @@ Import either JSON into ComfyUI, select your installed files if their names diff
 ## Compatibility
 
 - NVIDIA Turing with compute capability 7.5 and FP16 attention.
-- Windows x64, PyTorch 2.13.0+cu130, comfy-kitchen 0.2.42 and the verified ComfyUI 0.47.3 revision `e99239b`.
+- Windows x64 and Linux x86_64, PyTorch 2.13.0+cu130, comfy-kitchen 0.2.42 and the verified ComfyUI 0.47.3 revision `e99239b`.
 - Krea 2 with 48 query heads, 12 K/V heads, head dimension 128, batch 1, eligible sequence sizes 2048–12288 and the supported reference mask.
 
 The extension checks library versions, ComfyUI source hashes and input properties. On the first eligible tensor shape, device and mask kind, it compares attention against PyTorch. Normalization, modulation and residual operations are verified independently for new eligible shapes. The fused block path supports the checked single-stream graph with batch one. The native reference-specific modulation path remains available, including the guarded RMSNorm operation. Unsupported calls and failed equality checks retain the native path. The first generation can take longer due to those checks.
@@ -121,7 +151,7 @@ Pixel equality is defined as decoded RGB equality to stock ComfyUI with the same
 
 ## Install from source
 
-Use the Python environment that starts ComfyUI. Install CUDA Toolkit 13.0 and Visual Studio 2022 MSVC 14.43, then open an x64 Developer PowerShell for that toolset. From the directory containing your ComfyUI installation, with the appropriate Python selected, run
+Use the Python environment that starts ComfyUI. Install CUDA Toolkit 13.0. On Windows, install Visual Studio 2022 MSVC 14.43 and open an x64 Developer PowerShell for that toolset. On Linux, use a CUDA-compatible C++ compiler and make `nvcc` available on PATH. From the ComfyUI installation directory run the following in the selected Python environment.
 
 ```powershell
 cd custom_nodes
@@ -132,14 +162,14 @@ git -C cutlass checkout da5e086dab31d63815acafdac9a9c5893b1c69e2
 python build.py --cutlass cutlass
 ```
 
-The build produces `grouped.dll`, `edge.dll` and `blocks.dll` in the extension folder. Restart ComfyUI and look for the following in the server log.
+The build produces `grouped.dll`, `edge.dll` and `blocks.dll` on Windows or `libgrouped_sm75.so`, `libedge_sm75.so` and `libblocks_sm75.so` on Linux in the extension folder. Restart ComfyUI and look for the following in the server log.
 
 ```text
 [Krea2-SM75] ready, guarded FP16 attention
 [Krea2-SM75] ready, guarded FP16 block operations
 ```
 
-The runtime consists of `__init__.py`, `grouped.py`, `edge_ops.py`, `block_ops.py`, `block_patch.py` and the three DLLs. Keep these files together in a matching ComfyUI installation.
+The runtime consists of `__init__.py`, `grouped.py`, `edge_ops.py`, `block_ops.py`, `block_patch.py` and the three platform libraries. Keep these files together in a matching ComfyUI installation. The Linux build and import check passed for all three libraries. The T4 inference series used the equivalent Linux adaptation of the earlier runtime revision. [Build verification and data](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/cloud/linux-portability-verification.json).
 
 Use your regular Krea 2 workflow and standard Load Diffusion Model node. The first successful acceleration of a shape logs `verified L=...` for attention or an operation-specific `verified` entry for block operations. Every 224 accelerated calls or blocks, the log reports the respective counts.
 

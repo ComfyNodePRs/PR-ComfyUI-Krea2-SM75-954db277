@@ -125,3 +125,5 @@ The long-prompt traces confirm actual W8A8 and Sage execution on both the 638-to
 Both supplied workflows were loaded through the native ComfyUI frontend, serialized to the API graph, re-imported and rendered. The decoded RGB hashes match the corresponding recorded native references. [Workflow verification](../workflows/verification.json).
 
 Regenerate both English timing figures using `python benchmarks/plot.py` from the repository root with Matplotlib and NumPy installed.
+
+The independent cloud series is documented in [Cloud validation](../README.md#cloud-validation). It adds matched T4 comparisons in Colab and Kaggle plus native execution of the converted checkpoints on L4. The [full cloud report](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/cloud-validation-20261221.md) contains the separate per-worker data and reproduction details.
