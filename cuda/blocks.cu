@@ -5,6 +5,11 @@
 #include <cuda_runtime.h>
 #include <stdint.h>
 #include <limits.h>
+#if defined(_WIN32)
+#define SM75_EXPORT __declspec(dllexport)
+#else
+#define SM75_EXPORT __attribute__((visibility("default")))
+#endif
 
 struct alignas(8) half4 { __half v[4]; };
 
@@ -68,7 +73,7 @@ __global__ void gated_residual_fp16(
     output[i] = __hadd2(residual[i], __hmul2(gate[row], activation[i]));
 }
 
-extern "C" __declspec(dllexport) int krea_rmsnorm(
+extern "C" SM75_EXPORT int krea_rmsnorm(
     const void* x, const void* weight, void* out, int rows, int features,
     float eps, void* stream) {
     if (rows <= 0 || features <= 0 || features % 4) return int(cudaErrorInvalidValue);
@@ -78,7 +83,7 @@ extern "C" __declspec(dllexport) int krea_rmsnorm(
     return int(cudaPeekAtLastError());
 }
 
-extern "C" __declspec(dllexport) int krea_rms_affine(
+extern "C" SM75_EXPORT int krea_rms_affine(
     const void* x, const void* weight, const void* scale, const void* shift,
     void* out, int batch, int length, int features, float eps, void* stream) {
     if (batch <= 0 || length <= 0 || int64_t(batch) * length > INT_MAX ||
@@ -90,7 +95,7 @@ extern "C" __declspec(dllexport) int krea_rms_affine(
     return int(cudaPeekAtLastError());
 }
 
-extern "C" __declspec(dllexport) int krea_gated_residual(
+extern "C" SM75_EXPORT int krea_gated_residual(
     const void* x, const void* act, const void* gate, void* out,
     int batch, int length, int features, void* stream) {
     if (batch <= 0 || length <= 0 || features <= 0 || features % 2)

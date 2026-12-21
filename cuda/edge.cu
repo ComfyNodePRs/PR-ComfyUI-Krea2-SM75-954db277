@@ -1,5 +1,10 @@
 #include <cuda_runtime.h>
 #include <cuda_fp16.h>
+#if defined(_WIN32)
+#define SM75_EXPORT __declspec(dllexport)
+#else
+#define SM75_EXPORT __attribute__((visibility("default")))
+#endif
 struct alignas(8) Vec {half x[4];};
 template<int FORM>
 __device__ __forceinline__ float dot(float x,float a,float y,float b){
@@ -37,7 +42,7 @@ __global__ void norm_rope(const Vec* __restrict__ input,const float* __restrict_
     }
     output[(head*L+pos)*32+lane]=y;
 }
-extern "C" __declspec(dllexport) int project(const Vec* x,const float* scale,const float4* freq,Vec* out,int L,int H,float eps,int form,cudaStream_t stream) {
+extern "C" SM75_EXPORT int project(const Vec* x,const float* scale,const float4* freq,Vec* out,int L,int H,float eps,int form,cudaStream_t stream) {
     dim3 grid((L+3)/4,H),block(32,4);
     if(form==0)norm_rope<0><<<grid,block,0,stream>>>(x,scale,freq,out,L,H,eps);
     else if(form==1)norm_rope<1><<<grid,block,0,stream>>>(x,scale,freq,out,L,H,eps);
@@ -55,7 +60,7 @@ __global__ void gate_mul(const Vec* __restrict__ gate,Vec* attn,int n){
     }
     attn[i]=y;
 }
-extern "C" __declspec(dllexport) int gated(const Vec* gate,Vec* out,int count,cudaStream_t stream) {
+extern "C" SM75_EXPORT int gated(const Vec* gate,Vec* out,int count,cudaStream_t stream) {
     gate_mul<<<(count+255)/256,256,0,stream>>>(gate,out,count);
     return int(cudaGetLastError());
 }

@@ -1,6 +1,11 @@
 #include <cuda_runtime.h>
 #include <cuda_fp16.h>
 #include <ATen/native/transformers/cuda/mem_eff_attention/kernel_forward.h>
+#if defined(_WIN32)
+#define SM75_EXPORT __declspec(dllexport)
+#else
+#define SM75_EXPORT __attribute__((visibility("default")))
+#endif
 using H = cutlass::half_t;
 template<int M> using Attn=PyTorchMemEffAttention::AttentionKernel<H,cutlass::arch::Sm75,true,M,128,128,false,true>;
 
@@ -46,7 +51,7 @@ int launch(const void* q,const void* k,const void* v,void* out,int L,cudaStream_
     return int(cudaGetLastError());
 }
 
-extern "C" __declspec(dllexport) int grouped(const void* q,const void* k,const void* v,void* out,
+extern "C" SM75_EXPORT int grouped(const void* q,const void* k,const void* v,void* out,
     int L,cudaStream_t stream,const void* bias,int pitch) {
     if(!q||!k||!v||!out||L<2||L>16384)return -1;
     if(bias && (pitch<L || (pitch%8)!=0))return -2;

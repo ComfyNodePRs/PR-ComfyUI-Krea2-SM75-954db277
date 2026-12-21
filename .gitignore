@@ -1,4 +1,6 @@
 *.dll
+*.so
+*.o
 *.pyd
 *.exp
 *.lib

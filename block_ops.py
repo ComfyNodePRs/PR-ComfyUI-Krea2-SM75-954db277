@@ -1,6 +1,7 @@
 """CUDA entry points for the verified FP16 Krea 2 block operations."""
 
 import ctypes as ct
+import os
 from pathlib import Path
 
 import torch
@@ -8,7 +9,7 @@ import torch
 if not __debug__:
     raise RuntimeError("Block kernels require Python assertions")
 
-dll = ct.CDLL(str(Path(__file__).with_name("blocks.dll")))
+dll = ct.CDLL(str(Path(__file__).with_name("blocks.dll" if os.name == "nt" else "libblocks_sm75.so")))
 p, i = ct.c_void_p, ct.c_int
 dll.krea_rmsnorm.argtypes = [p, p, p, i, i, ct.c_float, p]
 dll.krea_rms_affine.argtypes = [p, p, p, p, p, i, i, i, ct.c_float, p]

@@ -1,11 +1,12 @@
 """Batch-one Krea 2 GQA. The reference boost is an additive FP16 bias shared by all heads."""
 
 import ctypes as ct
+import os
 from pathlib import Path
 
 import torch
 
-_lib = ct.CDLL(str(Path(__file__).with_name("grouped.dll")))
+_lib = ct.CDLL(str(Path(__file__).with_name("grouped.dll" if os.name == "nt" else "libgrouped_sm75.so")))
 P = ct.c_void_p
 _lib.grouped.argtypes = [P, P, P, P, ct.c_int, P, P, ct.c_int]
 _lib.grouped.restype = ct.c_int

@@ -1,4 +1,5 @@
 import ctypes as ct
+import os
 from pathlib import Path
 
 if not __debug__:
@@ -6,7 +7,7 @@ if not __debug__:
 
 import torch
 
-dll = ct.CDLL(str(Path(__file__).with_name("edge.dll")))
+dll = ct.CDLL(str(Path(__file__).with_name("edge.dll" if os.name == "nt" else "libedge_sm75.so")))
 p = ct.c_void_p
 i = ct.c_int
 dll.project.argtypes = [p, p, p, p, i, i, ct.c_float, i, p]
