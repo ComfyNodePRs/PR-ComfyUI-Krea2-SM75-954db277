@@ -17,7 +17,7 @@ The combined median was 49.425 s across 12 jobs. These are historical operationa
 
 The broader research has two principal contributions. Our [weight-conversion pipeline](https://github.com/Lotargo/sm75-quant-lab/blob/main/docs/reproduce.md) creates validated native INT8 and W4A4 ConvRot checkpoints from the original precision tensors, using comfy-kitchen's ConvRot primitives. Our [CUDA specialization](../README.md) accelerates FP16 Krea 2 attention and transformer block operations while preserving intermediate rounding. ComfyUI provides the standard loading and execution environment. The original checkpoint authors, comfy-kitchen, ComfyUI, PyTorch and CUTLASS are acknowledged in [NOTICE](../NOTICE.md).
 
-The paired Turbo v4 experiment before the driver unlock measured 43.67 s with the FP16-labelled source, 24.00 s with our INT8 ConvRot file and 16.66 s with our W4A4 ConvRot file. It used the same graph and seeds, and four warm frames for each format. The FP16-labelled source includes some FP8 tensors. That series measures the effect of our conversion and native execution. [Published quantization experiment](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/krea2-pre-unlock-20261220-report.md).
+The paired Turbo v4 experiment before the driver unlock measured 43.67 s with the FP16-labelled source, 24.00 s with our INT8 ConvRot file and 16.66 s with our W4A4 ConvRot file. It used the same graph and seeds, and four warm frames for each format. The FP16-labelled source includes some FP8 tensors. The INT8 file in that series came from the Q8_CR conversion and lossless safetensors repack, and W4A4 was converted directly from F32. That series measures the effect of our conversion and native execution. [Published quantization experiment](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/krea2-pre-unlock-20261220-report.md).
 
 The current head-to-head study fixes our directly converted W4A4 weights while changing the runtime implementation.
 
@@ -38,7 +38,7 @@ The current head-to-head study fixes our directly converted W4A4 weights while c
 
 The compared weight files are our Moody v4 W4A4 conversion from BF16 and Turbo v4 W4A4 conversion from F32. Exact checkpoint filenames, bytes and SHA-256 hashes, encoder and VAE identities, pinned source commits and the native plugin file hashes are recorded in [the evidence JSON](turing-utils-comparison.json). Each task uses one sampler and the same model, conditioning, latent, sampling parameters and seed within its matched experiment.
 
-Each runtime starts in an isolated ComfyUI process. Native and Krea2-SM75 use the standard Load Diffusion Model node. Turing Utils uses its public Load ConvRot DiT loader with `force_int8_gemm=false` and the selected attention backend. Its loader validated 256 W4A4 layers. Timing is full ComfyUI job time from execution_start to execution_success. A warm-up render precedes the measured seeds, and the sampler and VAE execute for every measured frame. Count-only tracing establishes whether the candidate attention kernel actually runs. GPU-memory peaks are sampled from total device memory every 500 ms.
+Each runtime starts in an isolated ComfyUI process. Native and Krea2-SM75 use the standard Load Diffusion Model node. Turing Utils uses its public Load ConvRot DiT loader with `force_int8_gemm=false` and the selected attention backend. Its loader validated 256 W4A4 layers. Timing is full ComfyUI job time from execution_start to execution_success. A warm-up render precedes the measured seeds, and the sampler and VAE execute for every measured frame. Count-only tracing establishes whether the candidate attention kernel actually runs. GPU memory is sampled from total device memory every 500 ms. The tables report the maximum observed device-memory peak across the measured warm jobs for each runtime and resolution.
 
 The evidence covers 61 completed jobs and 42 measured warm jobs. The comparison checks the saved API graphs and decoded RGB SHA-256. An identical RGB hash is the criterion for exact reproduction. SSIM and RGB mean absolute error measure fidelity to the native rendering of the same prompt and seed. The image examples allow visual assessment of composition and details.
 
@@ -64,9 +64,9 @@ Three measured warm seeds (27001, 27002, 27003) at 896 × 1152, following one ei
 | 1232 × 1632 | 41.544 | 35.270 | 29.198 | 15.10% |
 | 1504 × 2000 | 77.900 | 65.324 | 49.662 | 16.14% |
 
-The first row is the three-run median. At 2 MP and 3 MP, each configuration has a four-step warm-up and one measured eight-step job at seed 27001. The four matched Krea2-SM75 renders at these two sizes, including warm-ups, preserve native RGB. W8A8 changes the resulting images and achieves lower elapsed times at greater sequence lengths.
+The first row and the first scaling point in the chart use the three-run median. At 2 MP and 3 MP, each configuration has a four-step warm-up and one measured eight-step job at seed 27001. The four matched Krea2-SM75 renders at these two sizes, including warm-ups, preserve native RGB. W8A8 changes the resulting images and its measured time advantage was larger at the higher resolutions.
 
-![Timing in the five-mode series and scaling on one seed](images/moody-timing.png)
+![Timing in the five-mode series and resolution scaling using the same measurements as the table](images/moody-timing.png)
 
 ![Matched Moody v4 examples at 1504 × 2000](images/moody-3mp-seed27001.png)
 
@@ -112,7 +112,7 @@ W8A8 saved 0.453 s relative to Krea2-SM75 with the shorter prompt and 1.111 s wi
 
 ![Matched-seed timing and fidelity at two prompt lengths](images/turbo-prompt-length.png)
 
-The long-prompt traces confirm actual W8A8 and Sage execution on both the 638-token text sequence (20/20 Q/KV heads at the kernel input) and the 4670-token joint sequence (48/48 Q/KV heads). In the short series the 42-token text sequence used the standard fallback because the split-attention kernel requires at least 64 tokens. Our SM75 extension verified the 4670-token FP16 path. The full short-to-long data and per-seed fidelity are included under `prompt_length_comparison` in the evidence JSON.
+The long-prompt traces confirm actual W8A8 and Sage execution on both the 638-token text sequence (20/20 Q/KV heads at the kernel input) and the 4670-token joint sequence (48/48 Q/KV heads). In the short Turbo series, W8A8's 42-token text-attention call used the standard fallback because the split-attention kernel requires at least 64 tokens. Our SM75 extension verified the 4670-token FP16 path. The full short-to-long data and per-seed fidelity are included under `prompt_length_comparison` in the evidence JSON.
 
 ## Reproduction
 

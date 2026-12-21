@@ -2,7 +2,7 @@
 
 **English** · [Русский](README.ru.md)
 
-**Pixel-identical Krea 2 acceleration for NVIDIA Turing.**
+**Verified RGB-identical acceleration for supported Krea 2 workflows on NVIDIA Turing with fixed weights.**
 
 An original Moody v4 checkpoint took about **49.43 s per image** in our early recorded sessions. Our direct W4A4 conversion and exact CUDA specialization subsequently achieved **13.889 s** for a warm 896 × 1152 image on an RTX 2070 Super with 8 GiB VRAM, using eight sampling steps. In the fixed-W4A4 comparison, our CUDA kernels cut time by a further **15.55%**. All **15 out of 15** matched renders with Krea2-SM75 have identical native RGB, including the warm-ups.
 
@@ -15,7 +15,7 @@ This extension is the runtime component of our [SM75 Quant Lab](https://github.c
 - **Weight conversion.** Our tools convert original BF16 or F32 tensors directly into native INT8 and W4A4 ConvRot checkpoints, with reconstruction-error and payload checks. For Moody v4, direct BF16 → INT8 reduced sampled relative weight reconstruction error from 3.7475% in our earlier FP8-derived conversion to 0.8998%. Direct BF16 → W4A4 improved relative L2 reconstruction error from 17.088% to 16.541% compared with the intermediate INT8 route. The converter uses ConvRot primitives from comfy-kitchen, and ComfyUI provides standard model loading and execution. [Conversion tools and results](https://github.com/Lotargo/sm75-quant-lab).
 - **CUDA specialization.** We implemented grouped FP16 attention, fused Q/K RMSNorm, RoPE and attention gating, plus fused block normalization, modulation and gated residual operations. The extension preserves intermediate FP16 rounding and verifies new supported shapes against PyTorch.
 
-The 49.425 s historical median comes from 12 real jobs in two archived sessions using the original released Moody v4 file. The later 13.889 s measurement uses a controlled warm W4A4 graph. These operating series have different workload and runtime configurations. [Historical timings and current data](benchmarks/turing-utils-comparison.json).
+The 49.425 s historical median comes from 12 real jobs in two archived sessions using the original released Moody v4 file. The per-job graph settings are unavailable. The later 13.889 s measurement is the median of three warm images in a controlled W4A4 graph. [Historical timings and current data](benchmarks/turing-utils-comparison.json).
 
 The controlled pre-unlock Turbo v4 experiment isolated weight conversion and native execution at 896 × 1152, eight steps, CFG 1, with the same seeds and graph.
 
@@ -25,11 +25,11 @@ The controlled pre-unlock Turbo v4 experiment isolated weight conversion and nat
 | Our INT8 ConvRot | 13.79 | 24.00 s |
 | Our W4A4 ConvRot | 7.54 | **16.66 s** |
 
-*The FP16-labelled source file contains 0.665 GB of FP8 tensors.* Our W4A4 conversion and native execution reduced time by 61.9% in that matched series. The following comparisons isolate the additional runtime contribution of our CUDA kernels using fixed converted W4A4 weights. [Original matched quantization report](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/krea2-pre-unlock-20261220-report.md).
+*The FP16-labelled source file contains 0.665 GB of FP8 tensors.* The INT8 file in this early series was converted to Q8_CR and losslessly repacked into native safetensors. W4A4 was converted directly from F32. Conversion and native execution reduced warm time by 45.0% for INT8 and 61.9% for W4A4 in that matched series. The following comparisons isolate the additional runtime contribution of our CUDA kernels using fixed converted W4A4 weights. [Original matched quantization report](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/krea2-pre-unlock-20261220-report.md) · [Conversion and repacking history](https://github.com/Lotargo/sm75-quant-lab/blob/main/docs/history.md#keeping-the-same-int8-weights-in-safetensors).
 
 ## Comparison with Turing Utils
 
-We compared our extension with [ComfyUI Turing Utils](https://github.com/wjie98/comfyui-turing-utils/blob/0b5218fb38ea533bff02658c267ca69273e0cec2/README.md) using the same RTX 2070 Super, our converted weights, text encoder, prompts, seeds and sampling graph. Turing Utils was built from commit `0b5218f` with kernel package 0.48.0 for SM75. W8A8 and Sage refer to its attention backends. Every DiT in these tests uses our W4A4 ConvRot checkpoint.
+We compared our extension with [ComfyUI Turing Utils](https://github.com/wjie98/comfyui-turing-utils/blob/0b5218fb38ea533bff02658c267ca69273e0cec2/README.md) using the same RTX 2070 Super, our converted weights, text encoder, prompts, seeds and sampling settings. Native execution and Krea2-SM75 use the standard loader. Turing Utils uses its own ConvRot loader with `force_int8_gemm=false`. Turing Utils was built from commit `0b5218f` with kernel package 0.48.0 for SM75. W8A8 and Sage refer to its attention backends. Every DiT in these tests uses our W4A4 ConvRot checkpoint.
 
 ### Moody v4 | 896 × 1152
 
@@ -55,7 +55,7 @@ All five configurations ran three warm seeds. Krea2-SM75 reduced time by 15.55% 
 
 ![End-to-end timing comparison and scaling by resolution](benchmarks/images/moody-timing.png)
 
-The 1 MP row is the three-run median, and each higher resolution has one matched warm measurement. Krea2-SM75 preserved every corresponding native RGB image at all three resolutions. The W8A8 advantage in elapsed time grows with sequence length. [3 MP image comparison](benchmarks/images/moody-3mp-seed27001.png).
+The 1 MP row and the first scaling point in the chart use the three-run median, and each higher resolution has one matched warm measurement. Krea2-SM75 preserved every corresponding native RGB image at all three resolutions. The W8A8 advantage in elapsed time was larger at the measured higher resolutions. [3 MP image comparison](benchmarks/images/moody-3mp-seed27001.png).
 
 ### Long prompts | Turbo v4, 638 text tokens
 
@@ -69,11 +69,11 @@ The 1 MP row is the three-run median, and each higher resolution has one matched
 
 ![Long-prompt outputs from all five configurations with the same seed 27003](benchmarks/images/turbo-long-seed27003.png)
 
-During the long-prompt experiment, both integer-attention candidates executed their kernels for the 638-token text sequence and the 4670-token joint sequence. The short 42-token text sequence fell below their minimum sequence length for the split attention path.
+During the long-prompt experiment, both W8A8 and Sage executed their kernels for the 638-token text sequence and the 4670-token joint sequence. In the short Turbo series, the traced W8A8 text-attention call used the standard fallback because 42 tokens fall below the split-attention kernel's 64-token minimum.
 
 ![Time and native-image fidelity with 42 and 638 text tokens](benchmarks/images/turbo-prompt-length.png)
 
-On the two shared seeds between the short and long Turbo series, the W8A8 time advantage over Krea2-SM75 grew from **0.453 s to 1.111 s**. Its median SSIM against the corresponding native image changed from 0.688 to 0.574. Our RGB remained identical. The visual comparison compares each prompt with its own native reference.
+On the two shared seeds between the short and long Turbo series, the W8A8 time advantage over Krea2-SM75 grew from **0.453 s to 1.111 s**. Its median SSIM against the corresponding native image changed from 0.688 to 0.574. Our RGB remained identical. These are measurements of two different prompts (the negative prompt also changed, with CFG 1 and cached conditioning). Each prompt uses its own native reference.
 
 [Short-prompt Turbo comparison](benchmarks/images/turbo-short-seed27001.png) · Full-size images for long-prompt seed 27003 ([native](examples/long-638/stock.png), [Krea2-SM75](examples/long-638/krea2-sm75.png), [W8A8](examples/long-638/turing-w8a8.png), [Sage](examples/long-638/turing-sage.png), [SDPA](examples/long-638/turing-sdpa.png)).
 
@@ -83,25 +83,38 @@ The current head-to-head series contains 61 completed jobs, including 42 warm me
 
 We reproduced the additional CUDA kernel improvements on two independent Tesla T4 workers in Colab and Kaggle. Each paired comparison uses the same converted checkpoint, graph, prompt and seed. All **44/44 paired T4 images matched stock RGB**, including the initial jobs and the exact laptop-encoder trial.
 
-| Official Krea 2 Turbo W4A4 | Colab stock → SM75 | Kaggle stock → SM75 |
+### From published weights to our converted weights and CUDA kernels
+
+Official Turbo warm full-job medians at 896 × 1152, eight steps.
+
+| GPU and series | Published FP8 scaled (s) | Our INT8, native → SM75 (s) | Our W4A4, native → SM75 (s) |
+|---|---:|---:|---:|
+| Colab T4 | 56.042 | 41.908 → 37.142 | 27.883 → **21.702** |
+| Kaggle T4, initial format series | 54.994 | 41.007 | 27.081 |
+| Kaggle T4, corrected loader rerun | n/a | 42.078 → 37.447 | 25.955 → **22.683** |
+| Colab L4, native Ada | 16.804 | 13.431 | **9.805** |
+
+Single converted-weight values are native execution, and arrows compare the same weights with and without our additional kernels. The original FP8 on Kaggle was measured in the initial series. The independently converted official W4A4 payload on L4 differs from the T4 payload. On L4 the separate native BF16 check gave 20.374 s. On Colab T4, conversion with native execution saved 28.1584 s and our additional kernels saved 6.1816 s. The combined improvement was 61.28% less time, with 82% of that measured time saving coming from conversion and native execution.
+
+| Our W4A4 conversion of official Turbo | Colab native → SM75 | Kaggle corrected native → SM75 |
 |---|---:|---:|
 | 896 × 1152 | 27.883 → **21.702 s** | 25.955 → **22.683 s** |
 | 1232 × 1632 | 68.323 → **55.951 s** | 69.101 → **55.492 s** |
 | 1504 × 2000 | 124.809 → **99.041 s** | 124.853 → **98.551 s** |
 
-For official Turbo at 1 MP, Colab's published scaled FP8 baseline was 56.042 s. Our direct BF16 → W4A4 weight conversion with native execution brought this to 27.883 s. With the additional SM75 kernels the same W4A4 file took 21.702 s (22.17% less time for the fixed-weight pair, and 61.28% less time across the FP8-to-W4A4-plus-kernels comparison).
+These scaling measurements use the converted W4A4 file throughout each paired comparison. The Colab pair at 1 MP isolates the 22.17% additional time reduction from our CUDA kernels.
 
 ![Official Krea 2 Turbo on Colab T4, same seed and different weight representations](benchmarks/images/cloud-krea2-quality-seed27001.png)
 
 The images above illustrate the weight conversion comparison. For the kernel-only experiments, each accelerated image matches the corresponding native image with the same weights.
 
-| Exact Turbo18plus v4 W4A4 | Colab T4 stock → SM75 | Kaggle T4 stock → SM75 | Colab L4, native Ada |
+| Our exact Turbo18plus v4 W4A4 | Colab T4 native → SM75 | Kaggle T4 native → SM75 | Colab L4, native Ada |
 |---|---:|---:|---:|
 | 896 × 1152 | 25.806 → **21.697 s** | 25.890 → **21.736 s** | 9.879 s |
 | 1248 × 1600 | 67.102 → **55.316 s** | 66.698 → **54.296 s** | 23.493 s |
 | 1536 × 1952 | 123.787 → **97.101 s** | 121.816 → **95.267 s** | 39.326 s |
 
-The 1 MP rows use the median of three warm jobs; the larger sizes use one matched warm job each. The two exact v4 checkpoint files were verified by their original SHA-256 on all three workers. The L4 series evaluates our converted weights through the native Ada backend. Our SM75 CUDA kernels target Turing. Cross-device RGB hashes differed even with identical weight files. The within-device T4 results retained the same RGB when the kernel extension was enabled.
+The 1 MP rows use the median of three warm jobs, and the larger sizes use one matched warm job each. The two exact v4 checkpoint files were verified by their original SHA-256 on all three workers. At 1 MP, our exact v4 INT8 also gave 41.975 → 37.218 s in Colab T4, 41.236 → 36.926 s in Kaggle T4 and 13.441 s in native execution on L4. The L4 series evaluates our converted weights through the native Ada backend. Our SM75 CUDA kernels target Turing. Cross-device RGB hashes differed even with identical weight files. The within-device T4 results retained the same RGB when the kernel extension was enabled.
 
 [Exact v4 images on T4](benchmarks/images/cloud-turbo-v4-quality-seed26011.png) · [Exact local pipeline on laptop and T4](benchmarks/images/local-kaggle-exact-pipeline.png) · [Official Turbo on L4](benchmarks/images/cloud-l4-krea2-quality-seed27001.png) · [Exact v4 on L4](benchmarks/images/cloud-l4-turbo-v4-quality-seed26011.png).
 
@@ -180,7 +193,7 @@ For matched A/B tests, set `KREA2_SM75_BLOCKS_DISABLE=1` before starting ComfyUI
 <details>
 <summary>Verified attention, block kernels and installed VEIL workflows</summary>
 
-The earlier Turbo v4 series included our prior normalization and residual kernels in both conditions.
+The earlier Turbo v4 series used our W4A4 checkpoint and included our prior normalization and residual kernels in both conditions. The Moody v4 attention-only experiments used converted weights and disabled those earlier kernels in both conditions.
 
 | Workflow | Reference (s) | SM75 (s) | Time saved |
 |---|---:|---:|---:|
