@@ -196,6 +196,12 @@ def install():
     forward._sm75 = True
     model.Attention.forward = forward
     log.info("[Krea2-SM75] ready, guarded FP16 attention")
+    try:
+        from .block_patch import install as install_blocks
+
+        install_blocks()
+    except (ImportError, RuntimeError, OSError, AttributeError) as err:
+        log.warning("[Krea2-SM75] block kernels unavailable: %s", err)
 
 
 try:

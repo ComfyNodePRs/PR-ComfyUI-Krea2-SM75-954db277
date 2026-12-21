@@ -1,4 +1,4 @@
-"""Build the two SM75 CUDA libraries using PyTorch and CUTLASS."""
+"""Build the SM75 CUDA libraries using PyTorch and CUTLASS."""
 
 import argparse
 import os
@@ -39,7 +39,11 @@ def main():
         "-ltorch_cpu",
         "-lc10_cuda",
     ]
-    for command, name in [(grouped, "grouped"), (common + ["--fmad=false"], "edge")]:
+    for command, name in [
+        (grouped, "grouped"),
+        (common + ["--fmad=false"], "edge"),
+        (common + ["--fmad=false"], "blocks"),
+    ]:
         target = ROOT / f"{name}.dll"
         subprocess.run(
             [*command, str(ROOT / "cuda" / f"{name}.cu"), "-o", str(target)],
