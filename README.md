@@ -4,7 +4,7 @@
 
 Automatic FP16 attention and transformer block specialization for Krea 2 on NVIDIA Turing (SM75), with bitwise verification against PyTorch. It reduces redundant K/V storage with grouped attention, fuses Q/K RMSNorm, RoPE and attention gating, and combines block RMSNorm with modulation and gated residual operations while preserving intermediate FP16 rounding.
 
-On an RTX 2070 Super Mobile with 8 GiB VRAM, our Krea 2 Turbo v4 research reached **13.975 s** at 896 × 1152, eight steps. The Turbo experiments had our earlier normalization and residual kernels enabled on both sides. The production plugin was subsequently tested by itself on Moody v4 and BackTo2K.
+On an RTX 2070 Super Mobile with 8 GiB VRAM, our Krea 2 Turbo v4 research reached **13.975 s** at 896 × 1152, eight steps (median of three warm runs). The Turbo experiments had our earlier normalization and residual kernels enabled on both sides. The production plugin was subsequently tested by itself on Moody v4 and BackTo2K.
 
 | Workflow | Reference (s) | SM75 (s) | Time saved |
 |---|---:|---:|---:|
@@ -26,7 +26,7 @@ The block kernels were subsequently tested in VEIL's actual Create workflows, us
 
 The first row is the median of three warm pairs, including one slower run with the new kernels. The larger sizes use one pair each. Additional matched Moody INT8 and BackTo2K W4A4 Edit jobs completed after switching models. All seven RGB pairs matched exactly, and all 24 runtime shape checks succeeded. Stable speed-up for INT8 and Edit remains to be established with warm repeated measurements.
 
-A separate check of the installed extension completed a warm VEIL Create render in 15.595 s and a warm single-sampler Moody graph in 13.775 s. The four control renders from that check matched the previous RGB hashes for their respective graphs and seeds exactly.
+A separate check of the installed extension completed a warm VEIL Create render in **15.595 s** and a warm single-sampler Moody graph in **13.775 s**. The four control renders from that check matched the previous RGB hashes for their respective graphs and seeds exactly. [Full block-kernel and installation report](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/veil-krea2-block-kernels-20261221.md) · [Native INT8 and W4A4 weight-mode report](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/veil-krea2-weight-modes-20261221.md)
 
 ## Compatibility
 
