@@ -1,0 +1,31 @@
+{
+  "workflows": [
+    {
+      "file": "workflows/krea2-w4a4.json",
+      "workflow_sha256": "2caefc03572261411be04fb8a0ede45c3d526665af5a80a068c2f7a7f7e3c60d",
+      "nodes": 9,
+      "links": 9,
+      "positive_text_tokens": 42,
+      "seed": 27001,
+      "frontend_round_trip": "passed",
+      "execution_status": "completed",
+      "native_reference_rgb_sha256": "f51411b7931944f0a0b8071f6da325b7b993d7e15f87b6748f51d46f8ff5c31f",
+      "rendered_rgb_sha256": "f51411b7931944f0a0b8071f6da325b7b993d7e15f87b6748f51d46f8ff5c31f",
+      "rgb_exact": true
+    },
+    {
+      "file": "workflows/krea2-w4a4-long.json",
+      "workflow_sha256": "fc69af86939ffb744cfd2dd96a908c78bd6e0956153e84167949a24e4d68db12",
+      "nodes": 9,
+      "links": 9,
+      "positive_text_tokens": 638,
+      "seed": 27003,
+      "frontend_round_trip": "passed",
+      "execution_status": "completed",
+      "native_reference_rgb_sha256": "d420dd4b5c4cff105220304f8c805122409d07f2c861e8a1de4190a6e61f88d9",
+      "rendered_rgb_sha256": "d420dd4b5c4cff105220304f8c805122409d07f2c861e8a1de4190a6e61f88d9",
+      "rgb_exact": true
+    }
+  ],
+  "comfyui_version": "0.47.3"
+}

@@ -1,0 +1,2717 @@
+{
+  "date": "2026-12-21",
+  "environment": {
+    "gpu": "NVIDIA GeForce RTX 2070 Super",
+    "gpu_memory_mib": 8192,
+    "compute_capability": "7.5",
+    "driver_version": "616.92",
+    "os": "Windows x64",
+    "python": "3.13",
+    "pytorch": "2.13.0+cu130",
+    "comfy_kitchen": "0.2.42",
+    "comfyui_version": "0.47.3",
+    "comfyui_commit": "e99239bf30d448c613b640a05e352dfe41d3834f",
+    "krea2_sm75_source_commit": "8c699f66835947780824b1284a84431097339145",
+    "krea2_sm75_runtime_sha256": {
+      "__init__.py": "078ebafa097d7eb94451b58e2b5751a261fcca2f1ba74f46d57838999420e2c6",
+      "block_ops.py": "384be687e5e305dba7b51af17a26c5536b334febd3d976480f4211295fc49e52",
+      "block_patch.py": "882e5e2f5d6fff72236a1853d56f6a40e02b2afb5658951f88634ccba441623b",
+      "blocks.dll": "4c2019d30fae83d44c56ccb13b0f5a1b75999b63d562c84f419c34ed2286eb86",
+      "edge.dll": "e6fc0d8f833d89baea75afb16af720737f394b85db74b5ce9852e8e4ac07bfac",
+      "edge_ops.py": "317edba176cbbe636849da1b8481349135c0fd9a0941e811149604a538ec34d9",
+      "grouped.dll": "f950a5a0f4bc158bc1e95ecffbe5967a6274c7c99854036447b717b8faeafea0",
+      "grouped.py": "bb1caa5f345a3222b3c7faf3b591709a75a8b4952270dd0d42c01dac1ac93d24"
+    },
+    "turing_utils_commit": "0b5218fb38ea533bff02658c267ca69273e0cec2",
+    "turing_utils_kernel_version": "0.48.0",
+    "turing_utils_kernel_wheel_sha256": "a0671ffdd5f04383b97d52cafdc63a7f5cb7dc0f8010a89eba3f3cf997da6c20",
+    "flags": [
+      "--enable-dynamic-vram",
+      "--fp16-vae"
+    ],
+    "gpu_telemetry_interval_ms": 500,
+    "timing": "ComfyUI execution_start to execution_success"
+  },
+  "experiments": [
+    {
+      "id": "primary-moody",
+      "model": "Moody v4",
+      "positive_text_tokens": 42,
+      "weights": {
+        "diffusion": {
+          "name": "moodyKrea2Mix_v40-W4A4-ConvRot-from-BF16.safetensors",
+          "bytes": 7542884144,
+          "sha256": "fdf1f533494a996151f7428b5afaae27436419443438a3dd97d85bce563d48a3"
+        },
+        "clip": {
+          "name": "qwen3vl_4b-INT8-ConvRot.safetensors",
+          "bytes": 5246903200,
+          "sha256": "f47bfb87df4a36ef2ab8cf635e1121bdd6b5c24c3ef80054d5b77cceb667c084"
+        },
+        "vae": {
+          "name": "qwen_image_vae.safetensors",
+          "bytes": 253806246,
+          "sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f"
+        }
+      },
+      "warmup_steps": 8,
+      "measured_steps": 8,
+      "sizes": [
+        "896x1152"
+      ],
+      "stock_graphs": {
+        "896x1152": {
+          "1": {
+            "class_type": "UNETLoader",
+            "inputs": {
+              "unet_name": "moodyKrea2Mix_v40-W4A4-ConvRot-from-BF16.safetensors",
+              "weight_dtype": "default"
+            }
+          },
+          "2": {
+            "class_type": "CLIPLoader",
+            "inputs": {
+              "clip_name": "qwen3vl_4b-INT8-ConvRot.safetensors",
+              "type": "krea2",
+              "device": "default"
+            }
+          },
+          "3": {
+            "class_type": "VAELoader",
+            "inputs": {
+              "vae_name": "qwen_image_vae.safetensors"
+            }
+          },
+          "4": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "clip": [
+                "2",
+                0
+              ],
+              "text": "Photograph of a mountain railway station after rain, an old red locomotive waiting by a stone platform, misty evergreen forest and warm morning light, realistic materials, high detail."
+            }
+          },
+          "5": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "clip": [
+                "2",
+                0
+              ],
+              "text": ""
+            }
+          },
+          "6": {
+            "class_type": "EmptyLatentImage",
+            "inputs": {
+              "width": 896,
+              "height": 1152,
+              "batch_size": 1
+            }
+          },
+          "7": {
+            "class_type": "KSampler",
+            "inputs": {
+              "seed": 27001,
+              "steps": 8,
+              "cfg": 1.0,
+              "sampler_name": "euler",
+              "scheduler": "simple",
+              "denoise": 1.0,
+              "model": [
+                "1",
+                0
+              ],
+              "positive": [
+                "4",
+                0
+              ],
+              "negative": [
+                "5",
+                0
+              ],
+              "latent_image": [
+                "6",
+                0
+              ]
+            }
+          },
+          "8": {
+            "class_type": "VAEDecode",
+            "inputs": {
+              "samples": [
+                "7",
+                0
+              ],
+              "vae": [
+                "3",
+                0
+              ]
+            }
+          },
+          "9": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "8",
+                0
+              ],
+              "filename_prefix": "896x1152-27001"
+            }
+          }
+        }
+      },
+      "variants": {
+        "stock": {
+          "runs": [
+            {
+              "size": "896x1152",
+              "seed": 27000,
+              "steps": 8,
+              "warmup": true,
+              "job_seconds": 20.495,
+              "sampler_seconds": 16.139,
+              "rgb_sha256": "6673e0d89793d12c25579ae703a2a27f6c50b37d94d6c6415292981dd07858da",
+              "cached_nodes": [],
+              "rgb_exact_vs_stock": true
+            },
+            {
+              "size": "896x1152",
+              "seed": 27001,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 16.367,
+              "sampler_seconds": 15.651,
+              "rgb_sha256": "71d5dc9cbc4a3205127cf02a9da51957541c8437e93e6cef8f220ea50e5ebfd0",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7496.0,
+              "temperature_max_c": 60.0,
+              "gpu_samples": 33
+            },
+            {
+              "size": "896x1152",
+              "seed": 27002,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 16.447,
+              "sampler_seconds": 15.822,
+              "rgb_sha256": "8129333e0a9c17e1eac085ebaaebb5115060c61af1a9fdaa832156e6125c4800",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7562.0,
+              "temperature_max_c": 63.0,
+              "gpu_samples": 33
+            },
+            {
+              "size": "896x1152",
+              "seed": 27003,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 16.468,
+              "sampler_seconds": 15.814,
+              "rgb_sha256": "66dacadfb6e1362707543ee96f2d35a6ec1efac24461fb585901058accd2c0df",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7530.0,
+              "temperature_max_c": 65.0,
+              "gpu_samples": 33
+            }
+          ],
+          "summary": {
+            "896x1152": {
+              "n": 3,
+              "job_median_seconds": 16.447,
+              "job_min_seconds": 16.367,
+              "job_max_seconds": 16.468,
+              "sampler_median_seconds": 15.814,
+              "observed_gpu_peak_mib": 7562.0,
+              "temp_max_c": 65.0
+            }
+          },
+          "verification": {
+            "matched_graphs_including_warmup": 4,
+            "exact_rgb_including_warmup": 4,
+            "attention_trace_counts": {},
+            "native_accelerated_counts": [],
+            "turing_loader_validated_w4a4_layers": [],
+            "error": null
+          }
+        },
+        "ours": {
+          "runs": [
+            {
+              "size": "896x1152",
+              "seed": 27000,
+              "steps": 8,
+              "warmup": true,
+              "job_seconds": 20.372,
+              "sampler_seconds": 14.533,
+              "rgb_sha256": "6673e0d89793d12c25579ae703a2a27f6c50b37d94d6c6415292981dd07858da",
+              "cached_nodes": [],
+              "rgb_exact_vs_stock": true
+            },
+            {
+              "size": "896x1152",
+              "seed": 27001,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 13.888,
+              "sampler_seconds": 13.28,
+              "rgb_sha256": "71d5dc9cbc4a3205127cf02a9da51957541c8437e93e6cef8f220ea50e5ebfd0",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7505.0,
+              "temperature_max_c": 65.0,
+              "gpu_samples": 28,
+              "fidelity_vs_stock": {
+                "exact": true,
+                "equal_pixels_percent": 100.0,
+                "mae_rgb_0_255": 0.0,
+                "rmse_rgb_0_255": 0.0,
+                "psnr_db": null,
+                "ssim_rgb": 1.0
+              }
+            },
+            {
+              "size": "896x1152",
+              "seed": 27002,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 13.986,
+              "sampler_seconds": 13.4,
+              "rgb_sha256": "8129333e0a9c17e1eac085ebaaebb5115060c61af1a9fdaa832156e6125c4800",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7313.0,
+              "temperature_max_c": 66.0,
+              "gpu_samples": 28,
+              "fidelity_vs_stock": {
+                "exact": true,
+                "equal_pixels_percent": 100.0,
+                "mae_rgb_0_255": 0.0,
+                "rmse_rgb_0_255": 0.0,
+                "psnr_db": null,
+                "ssim_rgb": 1.0
+              }
+            },
+            {
+              "size": "896x1152",
+              "seed": 27003,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 13.889,
+              "sampler_seconds": 13.261,
+              "rgb_sha256": "66dacadfb6e1362707543ee96f2d35a6ec1efac24461fb585901058accd2c0df",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7545.0,
+              "temperature_max_c": 67.0,
+              "gpu_samples": 27,
+              "fidelity_vs_stock": {
+                "exact": true,
+                "equal_pixels_percent": 100.0,
+                "mae_rgb_0_255": 0.0,
+                "rmse_rgb_0_255": 0.0,
+                "psnr_db": null,
+                "ssim_rgb": 1.0
+              }
+            }
+          ],
+          "summary": {
+            "896x1152": {
+              "n": 3,
+              "job_median_seconds": 13.889,
+              "job_min_seconds": 13.888,
+              "job_max_seconds": 13.986,
+              "sampler_median_seconds": 13.28,
+              "observed_gpu_peak_mib": 7545.0,
+              "temp_max_c": 67.0
+            }
+          },
+          "verification": {
+            "matched_graphs_including_warmup": 4,
+            "exact_rgb_including_warmup": 4,
+            "attention_trace_counts": {},
+            "native_accelerated_counts": [
+              {
+                "calls": 224,
+                "sequence": 4074
+              },
+              {
+                "calls": 448,
+                "sequence": 4074
+              },
+              {
+                "calls": 672,
+                "sequence": 4074
+              },
+              {
+                "calls": 896,
+                "sequence": 4074
+              }
+            ],
+            "turing_loader_validated_w4a4_layers": [],
+            "error": null
+          }
+        },
+        "turing-w8a8": {
+          "runs": [
+            {
+              "size": "896x1152",
+              "seed": 27000,
+              "steps": 8,
+              "warmup": true,
+              "job_seconds": 20.112,
+              "sampler_seconds": 13.738,
+              "rgb_sha256": "e17056775a806de0e193e79426e4f9b78d3c6312cd28aa6e8cccbf09c74f144d",
+              "cached_nodes": [],
+              "rgb_exact_vs_stock": false
+            },
+            {
+              "size": "896x1152",
+              "seed": 27001,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 13.427,
+              "sampler_seconds": 12.792,
+              "rgb_sha256": "3702131eac62364d4f41dd6d4974d14ed118661e6fb81e190fd6062e280daa39",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": false,
+              "gpu_peak_mib": 7137.0,
+              "temperature_max_c": 66.0,
+              "gpu_samples": 27,
+              "fidelity_vs_stock": {
+                "exact": false,
+                "equal_pixels_percent": 0.03923688616071429,
+                "mae_rgb_0_255": 21.301599250268684,
+                "rmse_rgb_0_255": 34.6747418780915,
+                "psnr_db": 17.3305388720785,
+                "ssim_rgb": 0.61687675001149
+              }
+            },
+            {
+              "size": "896x1152",
+              "seed": 27002,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 13.362,
+              "sampler_seconds": 12.744,
+              "rgb_sha256": "2f6fffbd068b717d03ab7a729de9c0a6b8a7910bf790840aeb18e597449c7d7a",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": false,
+              "gpu_peak_mib": 7134.0,
+              "temperature_max_c": 67.0,
+              "gpu_samples": 27,
+              "fidelity_vs_stock": {
+                "exact": false,
+                "equal_pixels_percent": 0.3284272693452381,
+                "mae_rgb_0_255": 16.792251506179728,
+                "rmse_rgb_0_255": 29.853329184887833,
+                "psnr_db": 18.630948211931457,
+                "ssim_rgb": 0.6783756432329612
+              }
+            },
+            {
+              "size": "896x1152",
+              "seed": 27003,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 13.497,
+              "sampler_seconds": 12.826,
+              "rgb_sha256": "3100b13c589c96799d1792ea809b82045a63fdbda6bb5875200570f0e04e97f4",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": false,
+              "gpu_peak_mib": 6958.0,
+              "temperature_max_c": 68.0,
+              "gpu_samples": 27,
+              "fidelity_vs_stock": {
+                "exact": false,
+                "equal_pixels_percent": 0.4253084697420635,
+                "mae_rgb_0_255": 15.630649465732473,
+                "rmse_rgb_0_255": 27.84151926395137,
+                "psnr_db": 19.236945002876993,
+                "ssim_rgb": 0.6959913012204153
+              }
+            }
+          ],
+          "summary": {
+            "896x1152": {
+              "n": 3,
+              "job_median_seconds": 13.427,
+              "job_min_seconds": 13.362,
+              "job_max_seconds": 13.497,
+              "sampler_median_seconds": 12.792,
+              "observed_gpu_peak_mib": 7137.0,
+              "temp_max_c": 68.0
+            }
+          },
+          "verification": {
+            "matched_graphs_including_warmup": 4,
+            "exact_rgb_including_warmup": 0,
+            "attention_trace_counts": {
+              "fallback: w8a8: split attention requires Q/K sequences of at least 64 tokens": 1,
+              "eligible: w8a8 Q=4074 K=4074 heads=48/48 dtype=torch.float16": 896,
+              "executed: w8a8 Q=4074 K=4074": 896
+            },
+            "native_accelerated_counts": [],
+            "turing_loader_validated_w4a4_layers": [
+              256
+            ],
+            "error": null
+          }
+        },
+        "turing-sage": {
+          "runs": [
+            {
+              "size": "896x1152",
+              "seed": 27000,
+              "steps": 8,
+              "warmup": true,
+              "job_seconds": 23.112,
+              "sampler_seconds": 16.134,
+              "rgb_sha256": "c333be4aa0dacfe30893081d836a805e008517f90dcf83b3caaf4be11ca7c62b",
+              "cached_nodes": [],
+              "rgb_exact_vs_stock": false
+            },
+            {
+              "size": "896x1152",
+              "seed": 27001,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 13.772,
+              "sampler_seconds": 13.128,
+              "rgb_sha256": "54f25e0f33366135e7947f1a2c6a06c579d98458612df2ad85c6a1406a251eac",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": false,
+              "gpu_peak_mib": 6339.0,
+              "temperature_max_c": 67.0,
+              "gpu_samples": 28,
+              "fidelity_vs_stock": {
+                "exact": false,
+                "equal_pixels_percent": 0.07130456349206349,
+                "mae_rgb_0_255": 21.386675476397155,
+                "rmse_rgb_0_255": 32.27043393764408,
+                "psnr_db": 17.954707501433216,
+                "ssim_rgb": 0.601078496859348
+              }
+            },
+            {
+              "size": "896x1152",
+              "seed": 27002,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 13.775,
+              "sampler_seconds": 13.131,
+              "rgb_sha256": "18bbf21d2c81222251d4b24a789ed1512296d949d8b118f4b25299115a9f698a",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": false,
+              "gpu_peak_mib": 6963.0,
+              "temperature_max_c": 68.0,
+              "gpu_samples": 28,
+              "fidelity_vs_stock": {
+                "exact": false,
+                "equal_pixels_percent": 0.3770616319444445,
+                "mae_rgb_0_255": 16.221115515976354,
+                "rmse_rgb_0_255": 28.110121019502724,
+                "psnr_db": 19.153549302016522,
+                "ssim_rgb": 0.6776509849081682
+              }
+            },
+            {
+              "size": "896x1152",
+              "seed": 27003,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 13.905,
+              "sampler_seconds": 13.313,
+              "rgb_sha256": "873679c033a3173f8f3a401741352fde0ace6a0abe8b62e389999b075bd0fbee",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": false,
+              "gpu_peak_mib": 6931.0,
+              "temperature_max_c": 69.0,
+              "gpu_samples": 28,
+              "fidelity_vs_stock": {
+                "exact": false,
+                "equal_pixels_percent": 0.518798828125,
+                "mae_rgb_0_255": 24.954493285486937,
+                "rmse_rgb_0_255": 40.69467592570843,
+                "psnr_db": 15.94005172261834,
+                "ssim_rgb": 0.5999756775887116
+              }
+            }
+          ],
+          "summary": {
+            "896x1152": {
+              "n": 3,
+              "job_median_seconds": 13.775,
+              "job_min_seconds": 13.772,
+              "job_max_seconds": 13.905,
+              "sampler_median_seconds": 13.131,
+              "observed_gpu_peak_mib": 6963.0,
+              "temp_max_c": 69.0
+            }
+          },
+          "verification": {
+            "matched_graphs_including_warmup": 4,
+            "exact_rgb_including_warmup": 0,
+            "attention_trace_counts": {
+              "fallback: sage: split attention requires Q/K sequences of at least 64 tokens": 1,
+              "eligible: sage Q=4074 K=4074 heads=48/48 dtype=torch.float16": 896,
+              "executed: sage Q=4074 K=4074": 896
+            },
+            "native_accelerated_counts": [],
+            "turing_loader_validated_w4a4_layers": [
+              256
+            ],
+            "error": null
+          }
+        },
+        "turing-sdpa": {
+          "runs": [
+            {
+              "size": "896x1152",
+              "seed": 27000,
+              "steps": 8,
+              "warmup": true,
+              "job_seconds": 24.354,
+              "sampler_seconds": 17.617,
+              "rgb_sha256": "6673e0d89793d12c25579ae703a2a27f6c50b37d94d6c6415292981dd07858da",
+              "cached_nodes": [],
+              "rgb_exact_vs_stock": true
+            },
+            {
+              "size": "896x1152",
+              "seed": 27001,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 16.477,
+              "sampler_seconds": 15.869,
+              "rgb_sha256": "71d5dc9cbc4a3205127cf02a9da51957541c8437e93e6cef8f220ea50e5ebfd0",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7484.0,
+              "temperature_max_c": 68.0,
+              "gpu_samples": 33,
+              "fidelity_vs_stock": {
+                "exact": true,
+                "equal_pixels_percent": 100.0,
+                "mae_rgb_0_255": 0.0,
+                "rmse_rgb_0_255": 0.0,
+                "psnr_db": null,
+                "ssim_rgb": 1.0
+              }
+            },
+            {
+              "size": "896x1152",
+              "seed": 27002,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 16.41,
+              "sampler_seconds": 15.781,
+              "rgb_sha256": "8129333e0a9c17e1eac085ebaaebb5115060c61af1a9fdaa832156e6125c4800",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7132.0,
+              "temperature_max_c": 69.0,
+              "gpu_samples": 32,
+              "fidelity_vs_stock": {
+                "exact": true,
+                "equal_pixels_percent": 100.0,
+                "mae_rgb_0_255": 0.0,
+                "rmse_rgb_0_255": 0.0,
+                "psnr_db": null,
+                "ssim_rgb": 1.0
+              }
+            },
+            {
+              "size": "896x1152",
+              "seed": 27003,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 16.491,
+              "sampler_seconds": 15.862,
+              "rgb_sha256": "66dacadfb6e1362707543ee96f2d35a6ec1efac24461fb585901058accd2c0df",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7196.0,
+              "temperature_max_c": 69.0,
+              "gpu_samples": 32,
+              "fidelity_vs_stock": {
+                "exact": true,
+                "equal_pixels_percent": 100.0,
+                "mae_rgb_0_255": 0.0,
+                "rmse_rgb_0_255": 0.0,
+                "psnr_db": null,
+                "ssim_rgb": 1.0
+              }
+            }
+          ],
+          "summary": {
+            "896x1152": {
+              "n": 3,
+              "job_median_seconds": 16.477,
+              "job_min_seconds": 16.41,
+              "job_max_seconds": 16.491,
+              "sampler_median_seconds": 15.862,
+              "observed_gpu_peak_mib": 7484.0,
+              "temp_max_c": 69.0
+            }
+          },
+          "verification": {
+            "matched_graphs_including_warmup": 4,
+            "exact_rgb_including_warmup": 4,
+            "attention_trace_counts": {
+              "executed: sdpa container": 896
+            },
+            "native_accelerated_counts": [],
+            "turing_loader_validated_w4a4_layers": [
+              256
+            ],
+            "error": null
+          }
+        }
+      }
+    },
+    {
+      "id": "scale-moody",
+      "model": "Moody v4",
+      "positive_text_tokens": 42,
+      "weights": {
+        "diffusion": {
+          "name": "moodyKrea2Mix_v40-W4A4-ConvRot-from-BF16.safetensors",
+          "bytes": 7542884144,
+          "sha256": "fdf1f533494a996151f7428b5afaae27436419443438a3dd97d85bce563d48a3"
+        },
+        "clip": {
+          "name": "qwen3vl_4b-INT8-ConvRot.safetensors",
+          "bytes": 5246903200,
+          "sha256": "f47bfb87df4a36ef2ab8cf635e1121bdd6b5c24c3ef80054d5b77cceb667c084"
+        },
+        "vae": {
+          "name": "qwen_image_vae.safetensors",
+          "bytes": 253806246,
+          "sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f"
+        }
+      },
+      "warmup_steps": 4,
+      "measured_steps": 8,
+      "sizes": [
+        "1232x1632",
+        "1504x2000"
+      ],
+      "stock_graphs": {
+        "1232x1632": {
+          "1": {
+            "class_type": "UNETLoader",
+            "inputs": {
+              "unet_name": "moodyKrea2Mix_v40-W4A4-ConvRot-from-BF16.safetensors",
+              "weight_dtype": "default"
+            }
+          },
+          "2": {
+            "class_type": "CLIPLoader",
+            "inputs": {
+              "clip_name": "qwen3vl_4b-INT8-ConvRot.safetensors",
+              "type": "krea2",
+              "device": "default"
+            }
+          },
+          "3": {
+            "class_type": "VAELoader",
+            "inputs": {
+              "vae_name": "qwen_image_vae.safetensors"
+            }
+          },
+          "4": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "clip": [
+                "2",
+                0
+              ],
+              "text": "Photograph of a mountain railway station after rain, an old red locomotive waiting by a stone platform, misty evergreen forest and warm morning light, realistic materials, high detail."
+            }
+          },
+          "5": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "clip": [
+                "2",
+                0
+              ],
+              "text": ""
+            }
+          },
+          "6": {
+            "class_type": "EmptyLatentImage",
+            "inputs": {
+              "width": 1232,
+              "height": 1632,
+              "batch_size": 1
+            }
+          },
+          "7": {
+            "class_type": "KSampler",
+            "inputs": {
+              "seed": 27001,
+              "steps": 8,
+              "cfg": 1.0,
+              "sampler_name": "euler",
+              "scheduler": "simple",
+              "denoise": 1.0,
+              "model": [
+                "1",
+                0
+              ],
+              "positive": [
+                "4",
+                0
+              ],
+              "negative": [
+                "5",
+                0
+              ],
+              "latent_image": [
+                "6",
+                0
+              ]
+            }
+          },
+          "8": {
+            "class_type": "VAEDecode",
+            "inputs": {
+              "samples": [
+                "7",
+                0
+              ],
+              "vae": [
+                "3",
+                0
+              ]
+            }
+          },
+          "9": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "8",
+                0
+              ],
+              "filename_prefix": "1232x1632-27001"
+            }
+          }
+        },
+        "1504x2000": {
+          "1": {
+            "class_type": "UNETLoader",
+            "inputs": {
+              "unet_name": "moodyKrea2Mix_v40-W4A4-ConvRot-from-BF16.safetensors",
+              "weight_dtype": "default"
+            }
+          },
+          "2": {
+            "class_type": "CLIPLoader",
+            "inputs": {
+              "clip_name": "qwen3vl_4b-INT8-ConvRot.safetensors",
+              "type": "krea2",
+              "device": "default"
+            }
+          },
+          "3": {
+            "class_type": "VAELoader",
+            "inputs": {
+              "vae_name": "qwen_image_vae.safetensors"
+            }
+          },
+          "4": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "clip": [
+                "2",
+                0
+              ],
+              "text": "Photograph of a mountain railway station after rain, an old red locomotive waiting by a stone platform, misty evergreen forest and warm morning light, realistic materials, high detail."
+            }
+          },
+          "5": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "clip": [
+                "2",
+                0
+              ],
+              "text": ""
+            }
+          },
+          "6": {
+            "class_type": "EmptyLatentImage",
+            "inputs": {
+              "width": 1504,
+              "height": 2000,
+              "batch_size": 1
+            }
+          },
+          "7": {
+            "class_type": "KSampler",
+            "inputs": {
+              "seed": 27001,
+              "steps": 8,
+              "cfg": 1.0,
+              "sampler_name": "euler",
+              "scheduler": "simple",
+              "denoise": 1.0,
+              "model": [
+                "1",
+                0
+              ],
+              "positive": [
+                "4",
+                0
+              ],
+              "negative": [
+                "5",
+                0
+              ],
+              "latent_image": [
+                "6",
+                0
+              ]
+            }
+          },
+          "8": {
+            "class_type": "VAEDecode",
+            "inputs": {
+              "samples": [
+                "7",
+                0
+              ],
+              "vae": [
+                "3",
+                0
+              ]
+            }
+          },
+          "9": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "8",
+                0
+              ],
+              "filename_prefix": "1504x2000-27001"
+            }
+          }
+        }
+      },
+      "variants": {
+        "turing-w8a8": {
+          "runs": [
+            {
+              "size": "1232x1632",
+              "seed": 27000,
+              "steps": 4,
+              "warmup": true,
+              "job_seconds": 21.144,
+              "sampler_seconds": 15.314,
+              "rgb_sha256": "b85689b29cec6f58be255f6504c12db55f75f32a0df094f3c6dcf78cf6176284",
+              "cached_nodes": [],
+              "rgb_exact_vs_stock": false
+            },
+            {
+              "size": "1232x1632",
+              "seed": 27001,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 29.198,
+              "sampler_seconds": 27.997,
+              "rgb_sha256": "5406a54c348099cc7979e42ad2015d52d14c9080c4883baf835b77c679adcb0a",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": false,
+              "gpu_peak_mib": 7616.0,
+              "temperature_max_c": 66.0,
+              "gpu_samples": 57,
+              "fidelity_vs_stock": {
+                "exact": false,
+                "equal_pixels_percent": 0.2018776260504202,
+                "mae_rgb_0_255": 16.481592281799085,
+                "rmse_rgb_0_255": 27.52807612105364,
+                "psnr_db": 19.335286398034647,
+                "ssim_rgb": 0.7181239619532912
+              }
+            },
+            {
+              "size": "1504x2000",
+              "seed": 27000,
+              "steps": 4,
+              "warmup": true,
+              "job_seconds": 25.521,
+              "sampler_seconds": 23.692,
+              "rgb_sha256": "dbac2fcc0787f3f6308f878d2392fd2ee1c90fe6829a362eb3e13118f74bbaa2",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5"
+              ],
+              "rgb_exact_vs_stock": false
+            },
+            {
+              "size": "1504x2000",
+              "seed": 27001,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 49.662,
+              "sampler_seconds": 47.852,
+              "rgb_sha256": "e4cf9f9d22a6729c3409fed45b798737d0612579d00cfaeea78b64a2c131f705",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": false,
+              "gpu_peak_mib": 7667.0,
+              "temperature_max_c": 70.0,
+              "gpu_samples": 98,
+              "fidelity_vs_stock": {
+                "exact": false,
+                "equal_pixels_percent": 0.21087101063829786,
+                "mae_rgb_0_255": 28.867760084219857,
+                "rmse_rgb_0_255": 43.98093879492344,
+                "psnr_db": 15.265513701588203,
+                "ssim_rgb": 0.5685627494982649
+              }
+            }
+          ],
+          "summary": {
+            "1232x1632": {
+              "n": 1,
+              "job_median_seconds": 29.198,
+              "job_min_seconds": 29.198,
+              "job_max_seconds": 29.198,
+              "sampler_median_seconds": 27.997,
+              "observed_gpu_peak_mib": 7616.0,
+              "temp_max_c": 66.0
+            },
+            "1504x2000": {
+              "n": 1,
+              "job_median_seconds": 49.662,
+              "job_min_seconds": 49.662,
+              "job_max_seconds": 49.662,
+              "sampler_median_seconds": 47.852,
+              "observed_gpu_peak_mib": 7667.0,
+              "temp_max_c": 70.0
+            }
+          },
+          "verification": {
+            "matched_graphs_including_warmup": 4,
+            "exact_rgb_including_warmup": 0,
+            "attention_trace_counts": {
+              "fallback: w8a8: split attention requires Q/K sequences of at least 64 tokens": 1,
+              "eligible: w8a8 Q=7896 K=7896 heads=48/48 dtype=torch.float16": 224,
+              "executed: w8a8 Q=7896 K=7896": 224,
+              "eligible: w8a8 Q=11792 K=11792 heads=48/48 dtype=torch.float16": 224,
+              "executed: w8a8 Q=11792 K=11792": 224
+            },
+            "native_accelerated_counts": [],
+            "turing_loader_validated_w4a4_layers": [
+              256
+            ],
+            "error": null
+          }
+        },
+        "ours": {
+          "runs": [
+            {
+              "size": "1232x1632",
+              "seed": 27000,
+              "steps": 4,
+              "warmup": true,
+              "job_seconds": 24.872,
+              "sampler_seconds": 18.524,
+              "rgb_sha256": "f2d8cb3ccf08d8efc1a760b044810ab245fafd46dcd4b4e3298d72ff3d05071e",
+              "cached_nodes": [],
+              "rgb_exact_vs_stock": true
+            },
+            {
+              "size": "1232x1632",
+              "seed": 27001,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 35.27,
+              "sampler_seconds": 34.092,
+              "rgb_sha256": "f079f25ae9085fb86087ae8bc556ec6a588a3db75574e36e1ddb82ea5e6f9040",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7673.0,
+              "temperature_max_c": 70.0,
+              "gpu_samples": 69,
+              "fidelity_vs_stock": {
+                "exact": true,
+                "equal_pixels_percent": 100.0,
+                "mae_rgb_0_255": 0.0,
+                "rmse_rgb_0_255": 0.0,
+                "psnr_db": null,
+                "ssim_rgb": 1.0
+              }
+            },
+            {
+              "size": "1504x2000",
+              "seed": 27000,
+              "steps": 4,
+              "warmup": true,
+              "job_seconds": 33.709,
+              "sampler_seconds": 31.872,
+              "rgb_sha256": "a04163c0b2f9b7016041664e77daea9268fbfb6bb3c49fed57c103de2bd5779f",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5"
+              ],
+              "rgb_exact_vs_stock": true
+            },
+            {
+              "size": "1504x2000",
+              "seed": 27001,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 65.324,
+              "sampler_seconds": 63.465,
+              "rgb_sha256": "a42046a0a131c0b0c6c4d13c1ab8dece53d84a1ebda4bfffe30dce0d47681fe9",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7523.0,
+              "temperature_max_c": 72.0,
+              "gpu_samples": 129,
+              "fidelity_vs_stock": {
+                "exact": true,
+                "equal_pixels_percent": 100.0,
+                "mae_rgb_0_255": 0.0,
+                "rmse_rgb_0_255": 0.0,
+                "psnr_db": null,
+                "ssim_rgb": 1.0
+              }
+            }
+          ],
+          "summary": {
+            "1232x1632": {
+              "n": 1,
+              "job_median_seconds": 35.27,
+              "job_min_seconds": 35.27,
+              "job_max_seconds": 35.27,
+              "sampler_median_seconds": 34.092,
+              "observed_gpu_peak_mib": 7673.0,
+              "temp_max_c": 70.0
+            },
+            "1504x2000": {
+              "n": 1,
+              "job_median_seconds": 65.324,
+              "job_min_seconds": 65.324,
+              "job_max_seconds": 65.324,
+              "sampler_median_seconds": 63.465,
+              "observed_gpu_peak_mib": 7523.0,
+              "temp_max_c": 72.0
+            }
+          },
+          "verification": {
+            "matched_graphs_including_warmup": 4,
+            "exact_rgb_including_warmup": 4,
+            "attention_trace_counts": {},
+            "native_accelerated_counts": [
+              {
+                "calls": 224,
+                "sequence": 7896
+              },
+              {
+                "calls": 448,
+                "sequence": 11792
+              },
+              {
+                "calls": 672,
+                "sequence": 11792
+              }
+            ],
+            "turing_loader_validated_w4a4_layers": [],
+            "error": null
+          }
+        },
+        "stock": {
+          "runs": [
+            {
+              "size": "1232x1632",
+              "seed": 27000,
+              "steps": 4,
+              "warmup": true,
+              "job_seconds": 28.415,
+              "sampler_seconds": 21.189,
+              "rgb_sha256": "f2d8cb3ccf08d8efc1a760b044810ab245fafd46dcd4b4e3298d72ff3d05071e",
+              "cached_nodes": [],
+              "rgb_exact_vs_stock": true
+            },
+            {
+              "size": "1232x1632",
+              "seed": 27001,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 41.544,
+              "sampler_seconds": 40.369,
+              "rgb_sha256": "f079f25ae9085fb86087ae8bc556ec6a588a3db75574e36e1ddb82ea5e6f9040",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7642.0,
+              "temperature_max_c": 71.0,
+              "gpu_samples": 82
+            },
+            {
+              "size": "1504x2000",
+              "seed": 27000,
+              "steps": 4,
+              "warmup": true,
+              "job_seconds": 39.433,
+              "sampler_seconds": 37.569,
+              "rgb_sha256": "a04163c0b2f9b7016041664e77daea9268fbfb6bb3c49fed57c103de2bd5779f",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5"
+              ],
+              "rgb_exact_vs_stock": true
+            },
+            {
+              "size": "1504x2000",
+              "seed": 27001,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 77.9,
+              "sampler_seconds": 76.017,
+              "rgb_sha256": "a42046a0a131c0b0c6c4d13c1ab8dece53d84a1ebda4bfffe30dce0d47681fe9",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7678.0,
+              "temperature_max_c": 72.0,
+              "gpu_samples": 154
+            }
+          ],
+          "summary": {
+            "1232x1632": {
+              "n": 1,
+              "job_median_seconds": 41.544,
+              "job_min_seconds": 41.544,
+              "job_max_seconds": 41.544,
+              "sampler_median_seconds": 40.369,
+              "observed_gpu_peak_mib": 7642.0,
+              "temp_max_c": 71.0
+            },
+            "1504x2000": {
+              "n": 1,
+              "job_median_seconds": 77.9,
+              "job_min_seconds": 77.9,
+              "job_max_seconds": 77.9,
+              "sampler_median_seconds": 76.017,
+              "observed_gpu_peak_mib": 7678.0,
+              "temp_max_c": 72.0
+            }
+          },
+          "verification": {
+            "matched_graphs_including_warmup": 4,
+            "exact_rgb_including_warmup": 4,
+            "attention_trace_counts": {},
+            "native_accelerated_counts": [],
+            "turing_loader_validated_w4a4_layers": [],
+            "error": null
+          }
+        }
+      }
+    },
+    {
+      "id": "turbo-1mp",
+      "model": "Turbo v4",
+      "positive_text_tokens": 42,
+      "weights": {
+        "diffusion": {
+          "name": "Krea2Turbo18plusv4-W4A4-ConvRot-from-F32.safetensors",
+          "bytes": 7542884784,
+          "sha256": "604ccdfc6fd287daffb3b5c19aa8ba88505b6e579196be2d22aa3d36d6fe5841"
+        },
+        "clip": {
+          "name": "qwen3vl_4b-INT8-ConvRot.safetensors",
+          "bytes": 5246903200,
+          "sha256": "f47bfb87df4a36ef2ab8cf635e1121bdd6b5c24c3ef80054d5b77cceb667c084"
+        },
+        "vae": {
+          "name": "qwen_image_vae.safetensors",
+          "bytes": 253806246,
+          "sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f"
+        }
+      },
+      "warmup_steps": 4,
+      "measured_steps": 8,
+      "sizes": [
+        "896x1152"
+      ],
+      "stock_graphs": {
+        "896x1152": {
+          "1": {
+            "class_type": "UNETLoader",
+            "inputs": {
+              "unet_name": "Krea2Turbo18plusv4-W4A4-ConvRot-from-F32.safetensors",
+              "weight_dtype": "default"
+            }
+          },
+          "2": {
+            "class_type": "CLIPLoader",
+            "inputs": {
+              "clip_name": "qwen3vl_4b-INT8-ConvRot.safetensors",
+              "type": "krea2",
+              "device": "default"
+            }
+          },
+          "3": {
+            "class_type": "VAELoader",
+            "inputs": {
+              "vae_name": "qwen_image_vae.safetensors"
+            }
+          },
+          "4": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "clip": [
+                "2",
+                0
+              ],
+              "text": "Photograph of a mountain railway station after rain, an old red locomotive waiting by a stone platform, misty evergreen forest and warm morning light, realistic materials, high detail."
+            }
+          },
+          "5": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "clip": [
+                "2",
+                0
+              ],
+              "text": ""
+            }
+          },
+          "6": {
+            "class_type": "EmptyLatentImage",
+            "inputs": {
+              "width": 896,
+              "height": 1152,
+              "batch_size": 1
+            }
+          },
+          "7": {
+            "class_type": "KSampler",
+            "inputs": {
+              "seed": 27001,
+              "steps": 8,
+              "cfg": 1.0,
+              "sampler_name": "euler",
+              "scheduler": "simple",
+              "denoise": 1.0,
+              "model": [
+                "1",
+                0
+              ],
+              "positive": [
+                "4",
+                0
+              ],
+              "negative": [
+                "5",
+                0
+              ],
+              "latent_image": [
+                "6",
+                0
+              ]
+            }
+          },
+          "8": {
+            "class_type": "VAEDecode",
+            "inputs": {
+              "samples": [
+                "7",
+                0
+              ],
+              "vae": [
+                "3",
+                0
+              ]
+            }
+          },
+          "9": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "8",
+                0
+              ],
+              "filename_prefix": "896x1152-27001"
+            }
+          }
+        }
+      },
+      "variants": {
+        "stock": {
+          "runs": [
+            {
+              "size": "896x1152",
+              "seed": 27000,
+              "steps": 4,
+              "warmup": true,
+              "job_seconds": 14.992,
+              "sampler_seconds": 10.287,
+              "rgb_sha256": "1dd4f4b3ae452bfe0c4c1984fc6c2612037a338a59379c92d6f07ee4e3fbd90d",
+              "cached_nodes": [],
+              "rgb_exact_vs_stock": true
+            },
+            {
+              "size": "896x1152",
+              "seed": 27001,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 16.265,
+              "sampler_seconds": 15.619,
+              "rgb_sha256": "f51411b7931944f0a0b8071f6da325b7b993d7e15f87b6748f51d46f8ff5c31f",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7090.0,
+              "temperature_max_c": 65.0,
+              "gpu_samples": 33
+            },
+            {
+              "size": "896x1152",
+              "seed": 27002,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 16.248,
+              "sampler_seconds": 15.64,
+              "rgb_sha256": "0addc5d36e80bdb9cf273c84c599a41b83965a11044eaadaee16774fa931b4ac",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7294.0,
+              "temperature_max_c": 67.0,
+              "gpu_samples": 32
+            }
+          ],
+          "summary": {
+            "896x1152": {
+              "n": 2,
+              "job_median_seconds": 16.256500000000003,
+              "job_min_seconds": 16.248,
+              "job_max_seconds": 16.265,
+              "sampler_median_seconds": 15.6295,
+              "observed_gpu_peak_mib": 7294.0,
+              "temp_max_c": 67.0
+            }
+          },
+          "verification": {
+            "matched_graphs_including_warmup": 3,
+            "exact_rgb_including_warmup": 3,
+            "attention_trace_counts": {},
+            "native_accelerated_counts": [],
+            "turing_loader_validated_w4a4_layers": [],
+            "error": null
+          }
+        },
+        "turing-w8a8": {
+          "runs": [
+            {
+              "size": "896x1152",
+              "seed": 27000,
+              "steps": 4,
+              "warmup": true,
+              "job_seconds": 13.198,
+              "sampler_seconds": 7.278,
+              "rgb_sha256": "336a32def9371ccd86106da6a3058e05cbbb0a721196b3525be09f8e63ce635d",
+              "cached_nodes": [],
+              "rgb_exact_vs_stock": false
+            },
+            {
+              "size": "896x1152",
+              "seed": 27001,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 13.518,
+              "sampler_seconds": 12.852,
+              "rgb_sha256": "5da320c162bfbec50c785d91e28bac767918cc70223eee85caf609e354ca00d8",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": false,
+              "gpu_peak_mib": 7630.0,
+              "temperature_max_c": 66.0,
+              "gpu_samples": 27,
+              "fidelity_vs_stock": {
+                "exact": false,
+                "equal_pixels_percent": 0.2109103732638889,
+                "mae_rgb_0_255": 16.60386794963211,
+                "rmse_rgb_0_255": 31.288431905805624,
+                "psnr_db": 18.223127648868548,
+                "ssim_rgb": 0.6966084039522031
+              }
+            },
+            {
+              "size": "896x1152",
+              "seed": 27002,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 13.468,
+              "sampler_seconds": 12.842,
+              "rgb_sha256": "bde02824b6b9840b65e2fb4d3a17c452c18d45f80460f9245e0c63c7e98467e0",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": false,
+              "gpu_peak_mib": 7651.0,
+              "temperature_max_c": 67.0,
+              "gpu_samples": 27,
+              "fidelity_vs_stock": {
+                "exact": false,
+                "equal_pixels_percent": 0.3452845982142857,
+                "mae_rgb_0_255": 17.532638953476354,
+                "rmse_rgb_0_255": 30.493795853969388,
+                "psnr_db": 18.446573838442436,
+                "ssim_rgb": 0.6800882594330371
+              }
+            }
+          ],
+          "summary": {
+            "896x1152": {
+              "n": 2,
+              "job_median_seconds": 13.493,
+              "job_min_seconds": 13.468,
+              "job_max_seconds": 13.518,
+              "sampler_median_seconds": 12.847000000000001,
+              "observed_gpu_peak_mib": 7651.0,
+              "temp_max_c": 67.0
+            }
+          },
+          "verification": {
+            "matched_graphs_including_warmup": 3,
+            "exact_rgb_including_warmup": 0,
+            "attention_trace_counts": {
+              "fallback: w8a8: split attention requires Q/K sequences of at least 64 tokens": 1,
+              "eligible: w8a8 Q=4074 K=4074 heads=48/48 dtype=torch.float16": 448,
+              "executed: w8a8 Q=4074 K=4074": 448
+            },
+            "native_accelerated_counts": [],
+            "turing_loader_validated_w4a4_layers": [
+              256
+            ],
+            "error": null
+          }
+        },
+        "ours": {
+          "runs": [
+            {
+              "size": "896x1152",
+              "seed": 27000,
+              "steps": 4,
+              "warmup": true,
+              "job_seconds": 13.724,
+              "sampler_seconds": 7.834,
+              "rgb_sha256": "1dd4f4b3ae452bfe0c4c1984fc6c2612037a338a59379c92d6f07ee4e3fbd90d",
+              "cached_nodes": [],
+              "rgb_exact_vs_stock": true
+            },
+            {
+              "size": "896x1152",
+              "seed": 27001,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 13.84,
+              "sampler_seconds": 13.209,
+              "rgb_sha256": "f51411b7931944f0a0b8071f6da325b7b993d7e15f87b6748f51d46f8ff5c31f",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7078.0,
+              "temperature_max_c": 66.0,
+              "gpu_samples": 27,
+              "fidelity_vs_stock": {
+                "exact": true,
+                "equal_pixels_percent": 100.0,
+                "mae_rgb_0_255": 0.0,
+                "rmse_rgb_0_255": 0.0,
+                "psnr_db": null,
+                "ssim_rgb": 1.0
+              }
+            },
+            {
+              "size": "896x1152",
+              "seed": 27002,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 14.052,
+              "sampler_seconds": 13.385,
+              "rgb_sha256": "0addc5d36e80bdb9cf273c84c599a41b83965a11044eaadaee16774fa931b4ac",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7110.0,
+              "temperature_max_c": 67.0,
+              "gpu_samples": 28,
+              "fidelity_vs_stock": {
+                "exact": true,
+                "equal_pixels_percent": 100.0,
+                "mae_rgb_0_255": 0.0,
+                "rmse_rgb_0_255": 0.0,
+                "psnr_db": null,
+                "ssim_rgb": 1.0
+              }
+            }
+          ],
+          "summary": {
+            "896x1152": {
+              "n": 2,
+              "job_median_seconds": 13.946,
+              "job_min_seconds": 13.84,
+              "job_max_seconds": 14.052,
+              "sampler_median_seconds": 13.297,
+              "observed_gpu_peak_mib": 7110.0,
+              "temp_max_c": 67.0
+            }
+          },
+          "verification": {
+            "matched_graphs_including_warmup": 3,
+            "exact_rgb_including_warmup": 3,
+            "attention_trace_counts": {},
+            "native_accelerated_counts": [
+              {
+                "calls": 224,
+                "sequence": 4074
+              },
+              {
+                "calls": 448,
+                "sequence": 4074
+              }
+            ],
+            "turing_loader_validated_w4a4_layers": [],
+            "error": null
+          }
+        }
+      }
+    },
+    {
+      "id": "turbo-long-638",
+      "model": "Turbo v4",
+      "positive_text_tokens": 638,
+      "weights": {
+        "diffusion": {
+          "name": "Krea2Turbo18plusv4-W4A4-ConvRot-from-F32.safetensors",
+          "bytes": 7542884784,
+          "sha256": "604ccdfc6fd287daffb3b5c19aa8ba88505b6e579196be2d22aa3d36d6fe5841"
+        },
+        "clip": {
+          "name": "qwen3vl_4b-INT8-ConvRot.safetensors",
+          "bytes": 5246903200,
+          "sha256": "f47bfb87df4a36ef2ab8cf635e1121bdd6b5c24c3ef80054d5b77cceb667c084"
+        },
+        "vae": {
+          "name": "qwen_image_vae.safetensors",
+          "bytes": 253806246,
+          "sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f"
+        }
+      },
+      "warmup_steps": 4,
+      "measured_steps": 8,
+      "sizes": [
+        "896x1152"
+      ],
+      "stock_graphs": {
+        "896x1152": {
+          "1": {
+            "class_type": "UNETLoader",
+            "inputs": {
+              "unet_name": "Krea2Turbo18plusv4-W4A4-ConvRot-from-F32.safetensors",
+              "weight_dtype": "default"
+            }
+          },
+          "2": {
+            "class_type": "CLIPLoader",
+            "inputs": {
+              "clip_name": "qwen3vl_4b-INT8-ConvRot.safetensors",
+              "type": "krea2",
+              "device": "default"
+            }
+          },
+          "3": {
+            "class_type": "VAELoader",
+            "inputs": {
+              "vae_name": "qwen_image_vae.safetensors"
+            }
+          },
+          "4": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "clip": [
+                "2",
+                0
+              ],
+              "text": "Photograph of a mountain railway station after rain, an old red locomotive waiting by a stone platform, misty evergreen forest and warm morning light, realistic materials, high detail. The mountain railway station sits between a steep evergreen forest and a quiet stone platform. An old red locomotive waits beside a row of wooden benches, a metal station clock, and lanterns with warm glass. Morning sunlight passes through mist, illuminating the wet cobblestones, rusty rails, gravel ballast, moss growing between the stones, and dark green branches. The station building has a slate roof, small windows, textured stone walls, an oak door, and a narrow covered walkway. Natural shadows, realistic materials, high detail, balanced perspective, soft atmospheric depth, subtle reflections, gentle sunlight, distant peaks, clear foreground, quiet landscape. The mountain railway station sits between a steep evergreen forest and a quiet stone platform. An old red locomotive waits beside a row of wooden benches, a metal station clock, and lanterns with warm glass. Morning sunlight passes through mist, illuminating the wet cobblestones, rusty rails, gravel ballast, moss growing between the stones, and dark green branches. The station building has a slate roof, small windows, textured stone walls, an oak door, and a narrow covered walkway. Natural shadows, realistic materials, high detail, balanced perspective, soft atmospheric depth, subtle reflections, gentle sunlight, distant peaks, clear foreground, quiet landscape. The mountain railway station sits between a steep evergreen forest and a quiet stone platform. An old red locomotive waits beside a row of wooden benches, a metal station clock, and lanterns with warm glass. Morning sunlight passes through mist, illuminating the wet cobblestones, rusty rails, gravel ballast, moss growing between the stones, and dark green branches. The station building has a slate roof, small windows, textured stone walls, an oak door, and a narrow covered walkway. Natural shadows, realistic materials, high detail, balanced perspective, soft atmospheric depth, subtle reflections, gentle sunlight, distant peaks, clear foreground, quiet landscape. The mountain railway station sits between a steep evergreen forest and a quiet stone platform. An old red locomotive waits beside a row of wooden benches, a metal station clock, and lanterns with warm glass. Morning sunlight passes through mist, illuminating the wet cobblestones, rusty rails, gravel ballast, moss growing between the stones, and dark green branches. The station building has a slate roof, small windows, textured stone walls, an oak door, and a narrow covered walkway. Natural shadows, realistic materials, high detail, balanced perspective, soft atmospheric depth, subtle reflections, gentle sunlight, distant peaks, clear foreground, quiet landscape.  trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees trees"
+            }
+          },
+          "5": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "clip": [
+                "2",
+                0
+              ],
+              "text": "Low resolution, blurry details, distorted geometry, incorrect perspective, artifacts. The mountain railway station sits between a steep evergreen forest and a quiet stone platform. An old red locomotive waits beside a row of wooden benches, a metal station clock, and lanterns with warm glass. Morning sunlight passes through mist, illuminating the wet cobblestones, rusty rails, gravel ballast, moss growing between the stones, and dark green branches. The station building has a slate roof, small windows, textured stone walls, an oak door, and a narrow covered walkway. Natural shadows, realistic materials, high detail, balanced perspective, soft atmospheric depth, subtle reflections, gentle sunlight, distant peaks, clear foreground, quiet landscape.  blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur blur"
+            }
+          },
+          "6": {
+            "class_type": "EmptyLatentImage",
+            "inputs": {
+              "width": 896,
+              "height": 1152,
+              "batch_size": 1
+            }
+          },
+          "7": {
+            "class_type": "KSampler",
+            "inputs": {
+              "seed": 27001,
+              "steps": 8,
+              "cfg": 1.0,
+              "sampler_name": "euler",
+              "scheduler": "simple",
+              "denoise": 1.0,
+              "model": [
+                "1",
+                0
+              ],
+              "positive": [
+                "4",
+                0
+              ],
+              "negative": [
+                "5",
+                0
+              ],
+              "latent_image": [
+                "6",
+                0
+              ]
+            }
+          },
+          "8": {
+            "class_type": "VAEDecode",
+            "inputs": {
+              "samples": [
+                "7",
+                0
+              ],
+              "vae": [
+                "3",
+                0
+              ]
+            }
+          },
+          "9": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "8",
+                0
+              ],
+              "filename_prefix": "896x1152-27001"
+            }
+          }
+        }
+      },
+      "variants": {
+        "stock": {
+          "runs": [
+            {
+              "size": "896x1152",
+              "seed": 27000,
+              "steps": 4,
+              "warmup": true,
+              "job_seconds": 18.73,
+              "sampler_seconds": 12.511,
+              "rgb_sha256": "9cb4f1b80304a962d346c462ff845d6ffd06da6b6a8eb4aa05dc670d56658ff2",
+              "cached_nodes": [],
+              "rgb_exact_vs_stock": true
+            },
+            {
+              "size": "896x1152",
+              "seed": 27001,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 19.841,
+              "sampler_seconds": 19.164,
+              "rgb_sha256": "a56afbde1683bbc85882beec7dab725d06994b60c45a9a8f3e5118fbbbef2319",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7188.0,
+              "temperature_max_c": 61.0,
+              "gpu_samples": 39
+            },
+            {
+              "size": "896x1152",
+              "seed": 27002,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 19.649,
+              "sampler_seconds": 19.029,
+              "rgb_sha256": "c5ee83ea41243817c38de4f6f6235e1709898410fe546b318d35680de18191c5",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7093.0,
+              "temperature_max_c": 63.0,
+              "gpu_samples": 40
+            },
+            {
+              "size": "896x1152",
+              "seed": 27003,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 19.877,
+              "sampler_seconds": 19.165,
+              "rgb_sha256": "d420dd4b5c4cff105220304f8c805122409d07f2c861e8a1de4190a6e61f88d9",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7013.0,
+              "temperature_max_c": 65.0,
+              "gpu_samples": 39
+            }
+          ],
+          "summary": {
+            "896x1152": {
+              "n": 3,
+              "job_median_seconds": 19.841,
+              "job_min_seconds": 19.649,
+              "job_max_seconds": 19.877,
+              "sampler_median_seconds": 19.164,
+              "observed_gpu_peak_mib": 7188.0,
+              "temp_max_c": 65.0
+            }
+          },
+          "verification": {
+            "matched_graphs_including_warmup": 4,
+            "exact_rgb_including_warmup": 4,
+            "attention_trace_counts": {},
+            "native_accelerated_counts": [],
+            "turing_loader_validated_w4a4_layers": [],
+            "error": null
+          }
+        },
+        "ours": {
+          "runs": [
+            {
+              "size": "896x1152",
+              "seed": 27000,
+              "steps": 4,
+              "warmup": true,
+              "job_seconds": 16.166,
+              "sampler_seconds": 9.831,
+              "rgb_sha256": "9cb4f1b80304a962d346c462ff845d6ffd06da6b6a8eb4aa05dc670d56658ff2",
+              "cached_nodes": [],
+              "rgb_exact_vs_stock": true
+            },
+            {
+              "size": "896x1152",
+              "seed": 27001,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 16.907,
+              "sampler_seconds": 16.305,
+              "rgb_sha256": "a56afbde1683bbc85882beec7dab725d06994b60c45a9a8f3e5118fbbbef2319",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7576.0,
+              "temperature_max_c": 65.0,
+              "gpu_samples": 33,
+              "fidelity_vs_stock": {
+                "exact": true,
+                "equal_pixels_percent": 100.0,
+                "mae_rgb_0_255": 0.0,
+                "rmse_rgb_0_255": 0.0,
+                "psnr_db": null,
+                "ssim_rgb": 1.0
+              }
+            },
+            {
+              "size": "896x1152",
+              "seed": 27002,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 16.963,
+              "sampler_seconds": 16.352,
+              "rgb_sha256": "c5ee83ea41243817c38de4f6f6235e1709898410fe546b318d35680de18191c5",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7203.0,
+              "temperature_max_c": 66.0,
+              "gpu_samples": 34,
+              "fidelity_vs_stock": {
+                "exact": true,
+                "equal_pixels_percent": 100.0,
+                "mae_rgb_0_255": 0.0,
+                "rmse_rgb_0_255": 0.0,
+                "psnr_db": null,
+                "ssim_rgb": 1.0
+              }
+            },
+            {
+              "size": "896x1152",
+              "seed": 27003,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 17.02,
+              "sampler_seconds": 16.413,
+              "rgb_sha256": "d420dd4b5c4cff105220304f8c805122409d07f2c861e8a1de4190a6e61f88d9",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7147.0,
+              "temperature_max_c": 67.0,
+              "gpu_samples": 34,
+              "fidelity_vs_stock": {
+                "exact": true,
+                "equal_pixels_percent": 100.0,
+                "mae_rgb_0_255": 0.0,
+                "rmse_rgb_0_255": 0.0,
+                "psnr_db": null,
+                "ssim_rgb": 1.0
+              }
+            }
+          ],
+          "summary": {
+            "896x1152": {
+              "n": 3,
+              "job_median_seconds": 16.963,
+              "job_min_seconds": 16.907,
+              "job_max_seconds": 17.02,
+              "sampler_median_seconds": 16.352,
+              "observed_gpu_peak_mib": 7576.0,
+              "temp_max_c": 67.0
+            }
+          },
+          "verification": {
+            "matched_graphs_including_warmup": 4,
+            "exact_rgb_including_warmup": 4,
+            "attention_trace_counts": {},
+            "native_accelerated_counts": [
+              {
+                "calls": 224,
+                "sequence": 4670
+              },
+              {
+                "calls": 448,
+                "sequence": 4670
+              },
+              {
+                "calls": 672,
+                "sequence": 4670
+              }
+            ],
+            "turing_loader_validated_w4a4_layers": [],
+            "error": null
+          }
+        },
+        "turing-w8a8": {
+          "runs": [
+            {
+              "size": "896x1152",
+              "seed": 27000,
+              "steps": 4,
+              "warmup": true,
+              "job_seconds": 14.604,
+              "sampler_seconds": 8.369,
+              "rgb_sha256": "e23ca6aab40fac24fb088b9231cc75e6b022aed98c28f0560dbcfeeadbd70338",
+              "cached_nodes": [],
+              "rgb_exact_vs_stock": false
+            },
+            {
+              "size": "896x1152",
+              "seed": 27001,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 15.816,
+              "sampler_seconds": 15.211,
+              "rgb_sha256": "694e2cc9daaad3536209f4e614d21f765b9fc024849d65ebd8c707d5926972f9",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": false,
+              "gpu_peak_mib": 7600.0,
+              "temperature_max_c": 66.0,
+              "gpu_samples": 31,
+              "fidelity_vs_stock": {
+                "exact": false,
+                "equal_pixels_percent": 0.2841525607638889,
+                "mae_rgb_0_255": 24.579053444837136,
+                "rmse_rgb_0_255": 40.75369925558836,
+                "psnr_db": 15.927462884154473,
+                "ssim_rgb": 0.552912681616336
+              }
+            },
+            {
+              "size": "896x1152",
+              "seed": 27002,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 15.833,
+              "sampler_seconds": 15.218,
+              "rgb_sha256": "58a176ec35b254eb747a170b7b90cd2bdac8fdb290aa9c6dc7237f618313aa99",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": false,
+              "gpu_peak_mib": 7559.0,
+              "temperature_max_c": 67.0,
+              "gpu_samples": 32,
+              "fidelity_vs_stock": {
+                "exact": false,
+                "equal_pixels_percent": 0.4078698536706349,
+                "mae_rgb_0_255": 23.648693589306383,
+                "rmse_rgb_0_255": 40.108118681378414,
+                "psnr_db": 16.066157781391226,
+                "ssim_rgb": 0.5941999565467806
+              }
+            },
+            {
+              "size": "896x1152",
+              "seed": 27003,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 15.825,
+              "sampler_seconds": 15.212,
+              "rgb_sha256": "7f6ea51a7992ff0425594bfe464149ead4b9395e81a606aab8417ec9c88862bf",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": false,
+              "gpu_peak_mib": 7583.0,
+              "temperature_max_c": 68.0,
+              "gpu_samples": 32,
+              "fidelity_vs_stock": {
+                "exact": false,
+                "equal_pixels_percent": 0.12081085689484128,
+                "mae_rgb_0_255": 22.6846355458416,
+                "rmse_rgb_0_255": 35.678149713236984,
+                "psnr_db": 17.082757137516403,
+                "ssim_rgb": 0.5407527231911287
+              }
+            }
+          ],
+          "summary": {
+            "896x1152": {
+              "n": 3,
+              "job_median_seconds": 15.825,
+              "job_min_seconds": 15.816,
+              "job_max_seconds": 15.833,
+              "sampler_median_seconds": 15.212,
+              "observed_gpu_peak_mib": 7600.0,
+              "temp_max_c": 68.0
+            }
+          },
+          "verification": {
+            "matched_graphs_including_warmup": 4,
+            "exact_rgb_including_warmup": 0,
+            "attention_trace_counts": {
+              "fallback: w8a8: split attention requires Q/K sequences of at least 64 tokens": 1,
+              "eligible: w8a8 Q=638 K=638 heads=20/20 dtype=torch.float16": 1,
+              "executed: w8a8 Q=638 K=638": 1,
+              "eligible: w8a8 Q=4670 K=4670 heads=48/48 dtype=torch.float16": 672,
+              "executed: w8a8 Q=4670 K=4670": 672
+            },
+            "native_accelerated_counts": [],
+            "turing_loader_validated_w4a4_layers": [
+              256
+            ],
+            "error": null
+          }
+        },
+        "turing-sage": {
+          "runs": [
+            {
+              "size": "896x1152",
+              "seed": 27000,
+              "steps": 4,
+              "warmup": true,
+              "job_seconds": 15.064,
+              "sampler_seconds": 8.623,
+              "rgb_sha256": "ac2aa938eba10d0ca04aa741bcb24ca3902ea97a44f7abd8e83f689125588a86",
+              "cached_nodes": [],
+              "rgb_exact_vs_stock": false
+            },
+            {
+              "size": "896x1152",
+              "seed": 27001,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 16.307,
+              "sampler_seconds": 15.689,
+              "rgb_sha256": "1c384990ee16e9ae440565300e83ecbc5cf15bacaca509ed6a57bb1cc775037f",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": false,
+              "gpu_peak_mib": 7633.0,
+              "temperature_max_c": 67.0,
+              "gpu_samples": 32,
+              "fidelity_vs_stock": {
+                "exact": false,
+                "equal_pixels_percent": 0.16808888268849206,
+                "mae_rgb_0_255": 43.3738435614046,
+                "rmse_rgb_0_255": 64.37168971816645,
+                "psnr_db": 11.956905423724635,
+                "ssim_rgb": 0.4469578528893923
+              }
+            },
+            {
+              "size": "896x1152",
+              "seed": 27002,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 16.323,
+              "sampler_seconds": 15.714,
+              "rgb_sha256": "4640fa1d8071543fa0ca9df3042ff82028755a0f42e46bf63e9a7254c6c332f0",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": false,
+              "gpu_peak_mib": 6936.0,
+              "temperature_max_c": 68.0,
+              "gpu_samples": 33,
+              "fidelity_vs_stock": {
+                "exact": false,
+                "equal_pixels_percent": 0.27213929191468256,
+                "mae_rgb_0_255": 23.335403038711146,
+                "rmse_rgb_0_255": 40.10168521927092,
+                "psnr_db": 16.067551135800755,
+                "ssim_rgb": 0.5773878278406748
+              }
+            },
+            {
+              "size": "896x1152",
+              "seed": 27003,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 16.518,
+              "sampler_seconds": 15.862,
+              "rgb_sha256": "bd4f6c2ab22bb52c073e6601e19ec19b558fa3927f1fbae6da18b68967edda9d",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": false,
+              "gpu_peak_mib": 6917.0,
+              "temperature_max_c": 68.0,
+              "gpu_samples": 33,
+              "fidelity_vs_stock": {
+                "exact": false,
+                "equal_pixels_percent": 0.05047510540674604,
+                "mae_rgb_0_255": 29.70190752624835,
+                "rmse_rgb_0_255": 44.52941699443844,
+                "psnr_db": 15.1578634261336,
+                "ssim_rgb": 0.47618140285263055
+              }
+            }
+          ],
+          "summary": {
+            "896x1152": {
+              "n": 3,
+              "job_median_seconds": 16.323,
+              "job_min_seconds": 16.307,
+              "job_max_seconds": 16.518,
+              "sampler_median_seconds": 15.714,
+              "observed_gpu_peak_mib": 7633.0,
+              "temp_max_c": 68.0
+            }
+          },
+          "verification": {
+            "matched_graphs_including_warmup": 4,
+            "exact_rgb_including_warmup": 0,
+            "attention_trace_counts": {
+              "fallback: sage: split attention requires Q/K sequences of at least 64 tokens": 1,
+              "eligible: sage Q=638 K=638 heads=20/20 dtype=torch.float16": 1,
+              "executed: sage Q=638 K=638": 1,
+              "eligible: sage Q=4670 K=4670 heads=48/48 dtype=torch.float16": 672,
+              "executed: sage Q=4670 K=4670": 672
+            },
+            "native_accelerated_counts": [],
+            "turing_loader_validated_w4a4_layers": [
+              256
+            ],
+            "error": null
+          }
+        },
+        "turing-sdpa": {
+          "runs": [
+            {
+              "size": "896x1152",
+              "seed": 27000,
+              "steps": 4,
+              "warmup": true,
+              "job_seconds": 16.673,
+              "sampler_seconds": 10.411,
+              "rgb_sha256": "9cb4f1b80304a962d346c462ff845d6ffd06da6b6a8eb4aa05dc670d56658ff2",
+              "cached_nodes": [],
+              "rgb_exact_vs_stock": true
+            },
+            {
+              "size": "896x1152",
+              "seed": 27001,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 20.201,
+              "sampler_seconds": 19.549,
+              "rgb_sha256": "a56afbde1683bbc85882beec7dab725d06994b60c45a9a8f3e5118fbbbef2319",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 6977.0,
+              "temperature_max_c": 68.0,
+              "gpu_samples": 40,
+              "fidelity_vs_stock": {
+                "exact": true,
+                "equal_pixels_percent": 100.0,
+                "mae_rgb_0_255": 0.0,
+                "rmse_rgb_0_255": 0.0,
+                "psnr_db": null,
+                "ssim_rgb": 1.0
+              }
+            },
+            {
+              "size": "896x1152",
+              "seed": 27002,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 20.058,
+              "sampler_seconds": 19.376,
+              "rgb_sha256": "c5ee83ea41243817c38de4f6f6235e1709898410fe546b318d35680de18191c5",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 6922.0,
+              "temperature_max_c": 69.0,
+              "gpu_samples": 40,
+              "fidelity_vs_stock": {
+                "exact": true,
+                "equal_pixels_percent": 100.0,
+                "mae_rgb_0_255": 0.0,
+                "rmse_rgb_0_255": 0.0,
+                "psnr_db": null,
+                "ssim_rgb": 1.0
+              }
+            },
+            {
+              "size": "896x1152",
+              "seed": 27003,
+              "steps": 8,
+              "warmup": false,
+              "job_seconds": 20.147,
+              "sampler_seconds": 19.521,
+              "rgb_sha256": "d420dd4b5c4cff105220304f8c805122409d07f2c861e8a1de4190a6e61f88d9",
+              "cached_nodes": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ],
+              "rgb_exact_vs_stock": true,
+              "gpu_peak_mib": 7151.0,
+              "temperature_max_c": 69.0,
+              "gpu_samples": 40,
+              "fidelity_vs_stock": {
+                "exact": true,
+                "equal_pixels_percent": 100.0,
+                "mae_rgb_0_255": 0.0,
+                "rmse_rgb_0_255": 0.0,
+                "psnr_db": null,
+                "ssim_rgb": 1.0
+              }
+            }
+          ],
+          "summary": {
+            "896x1152": {
+              "n": 3,
+              "job_median_seconds": 20.147,
+              "job_min_seconds": 20.058,
+              "job_max_seconds": 20.201,
+              "sampler_median_seconds": 19.521,
+              "observed_gpu_peak_mib": 7151.0,
+              "temp_max_c": 69.0
+            }
+          },
+          "verification": {
+            "matched_graphs_including_warmup": 4,
+            "exact_rgb_including_warmup": 4,
+            "attention_trace_counts": {
+              "executed: sdpa container": 896
+            },
+            "native_accelerated_counts": [],
+            "turing_loader_validated_w4a4_layers": [
+              256
+            ],
+            "error": null
+          }
+        }
+      }
+    }
+  ],
+  "historical_context": {
+    "original_moody_v4": {
+      "model": "moodyKrea2Mix_v40.safetensors",
+      "source": "Two archived single-model ComfyUI Desktop log sessions before the conversion work",
+      "archive_date": "2026-11-30",
+      "sessions": [
+        {
+          "job_seconds": [
+            55.94,
+            46.89,
+            49.8,
+            45.97,
+            49.05,
+            65.75
+          ],
+          "median_seconds": 49.425
+        },
+        {
+          "job_seconds": [
+            59.14,
+            47.87,
+            51.89,
+            36.69,
+            52.81,
+            36.3
+          ],
+          "median_seconds": 49.88
+        }
+      ],
+      "combined_median_job_seconds": 49.425,
+      "jobs": 12,
+      "scope": "Historical operational timings. Per-job graph settings were unavailable in these archived logs."
+    },
+    "turbo_v4_weight_conversion": {
+      "source": "https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/krea2-pre-unlock-20261220-report.md",
+      "size": "896x1152",
+      "steps": 8,
+      "cfg": 1,
+      "sampler": "euler",
+      "scheduler": "simple",
+      "warm_runs_per_format": 4,
+      "driver_unlock": false,
+      "fp16_labelled_source_median_seconds": 43.67,
+      "int8_convrot_median_seconds": 24.0,
+      "w4a4_convrot_median_seconds": 16.66,
+      "source_contains_fp8_tensors_gb": 0.665
+    }
+  },
+  "prompt_length_comparison": {
+    "size": "896x1152",
+    "modes": {
+      "stock": {
+        "seeds": [
+          27001,
+          27002
+        ],
+        "short_seconds": 16.256500000000003,
+        "long_seconds": 19.745,
+        "increase_percent": 21.4591086642266,
+        "short_sampler_seconds": 15.6295,
+        "long_sampler_seconds": 19.0965
+      },
+      "ours": {
+        "seeds": [
+          27001,
+          27002
+        ],
+        "short_seconds": 13.946,
+        "long_seconds": 16.935000000000002,
+        "increase_percent": 21.43266886562456,
+        "short_sampler_seconds": 13.297,
+        "long_sampler_seconds": 16.3285
+      },
+      "turing-w8a8": {
+        "seeds": [
+          27001,
+          27002
+        ],
+        "short_seconds": 13.493,
+        "long_seconds": 15.8245,
+        "increase_percent": 17.279330022974882,
+        "short_sampler_seconds": 12.847000000000001,
+        "long_sampler_seconds": 15.214500000000001
+      }
+    },
+    "short_fidelity": {
+      "pairs": [
+        {
+          "mode": "turing-w8a8",
+          "size": "896x1152",
+          "seed": 27001,
+          "exact": false,
+          "equal_pixels_percent": 0.2109103732638889,
+          "mae_rgb_0_255": 16.60386794963211,
+          "rmse_rgb_0_255": 31.288431905805624,
+          "psnr_db": 18.223127648868548,
+          "ssim_rgb": 0.6966084039522031
+        },
+        {
+          "mode": "turing-w8a8",
+          "size": "896x1152",
+          "seed": 27002,
+          "exact": false,
+          "equal_pixels_percent": 0.3452845982142857,
+          "mae_rgb_0_255": 17.532638953476354,
+          "rmse_rgb_0_255": 30.493795853969388,
+          "psnr_db": 18.446573838442436,
+          "ssim_rgb": 0.6800882594330371
+        }
+      ],
+      "median_ssim": 0.6883483316926201,
+      "median_mae": 17.068253451554234
+    },
+    "short_w8a8_time_saved_vs_ours_percent": 3.2482432238634673,
+    "short_w8a8_time_saved_vs_ours_seconds": 0.4529999999999994,
+    "long_fidelity": {
+      "pairs": [
+        {
+          "mode": "turing-w8a8",
+          "size": "896x1152",
+          "seed": 27001,
+          "exact": false,
+          "equal_pixels_percent": 0.2841525607638889,
+          "mae_rgb_0_255": 24.579053444837136,
+          "rmse_rgb_0_255": 40.75369925558836,
+          "psnr_db": 15.927462884154473,
+          "ssim_rgb": 0.552912681616336
+        },
+        {
+          "mode": "turing-w8a8",
+          "size": "896x1152",
+          "seed": 27002,
+          "exact": false,
+          "equal_pixels_percent": 0.4078698536706349,
+          "mae_rgb_0_255": 23.648693589306383,
+          "rmse_rgb_0_255": 40.108118681378414,
+          "psnr_db": 16.066157781391226,
+          "ssim_rgb": 0.5941999565467806
+        }
+      ],
+      "median_ssim": 0.5735563190815582,
+      "median_mae": 24.11387351707176
+    },
+    "long_w8a8_time_saved_vs_ours_percent": 6.557425450250964,
+    "long_w8a8_time_saved_vs_ours_seconds": 1.1105000000000018
+  },
+  "examples": [
+    {
+      "experiment": "turbo-long-638",
+      "seed": 27003,
+      "mode": "stock",
+      "image": "examples/long-638/stock.png",
+      "file_sha256": "dc9f0b054499b6cb031587ba0210e2d09033f2a377813a7ca5ee3a3005dbe5fe",
+      "rgb_sha256": "d420dd4b5c4cff105220304f8c805122409d07f2c861e8a1de4190a6e61f88d9"
+    },
+    {
+      "experiment": "turbo-long-638",
+      "seed": 27003,
+      "mode": "ours",
+      "image": "examples/long-638/krea2-sm75.png",
+      "file_sha256": "dc9f0b054499b6cb031587ba0210e2d09033f2a377813a7ca5ee3a3005dbe5fe",
+      "rgb_sha256": "d420dd4b5c4cff105220304f8c805122409d07f2c861e8a1de4190a6e61f88d9"
+    },
+    {
+      "experiment": "turbo-long-638",
+      "seed": 27003,
+      "mode": "turing-w8a8",
+      "image": "examples/long-638/turing-w8a8.png",
+      "file_sha256": "f21ddd68344fca7a905ba309f837807f9fd0661ff1c68749dbb172633a446731",
+      "rgb_sha256": "7f6ea51a7992ff0425594bfe464149ead4b9395e81a606aab8417ec9c88862bf"
+    },
+    {
+      "experiment": "turbo-long-638",
+      "seed": 27003,
+      "mode": "turing-sage",
+      "image": "examples/long-638/turing-sage.png",
+      "file_sha256": "55041b4c083e558d31069097996a8038d583067bf39a2d22b6d846c335a1fcbf",
+      "rgb_sha256": "bd4f6c2ab22bb52c073e6601e19ec19b558fa3927f1fbae6da18b68967edda9d"
+    },
+    {
+      "experiment": "turbo-long-638",
+      "seed": 27003,
+      "mode": "turing-sdpa",
+      "image": "examples/long-638/turing-sdpa.png",
+      "file_sha256": "b12834546d4455315b41caf20bc82f5b18bbab7de3fcaad615d5878525e33e87",
+      "rgb_sha256": "d420dd4b5c4cff105220304f8c805122409d07f2c861e8a1de4190a6e61f88d9"
+    }
+  ]
+}
