@@ -2,22 +2,124 @@
 
 **English** · [Русский](README.ru.md)
 
-**Verified RGB-identical acceleration for supported Krea 2 workflows on NVIDIA Turing with fixed weights.**
+**Automatic, RGB-identical CUDA acceleration for supported Krea 2 workflows on NVIDIA Turing (SM75).**
 
-An original Moody v4 checkpoint took about **49.43 s per image** in our early recorded sessions. Our direct W4A4 conversion and exact CUDA specialization subsequently achieved **13.889 s** for a warm 896 × 1152 image on an RTX 2070 Super with 8 GiB VRAM, using eight sampling steps. In the fixed-W4A4 comparison, our CUDA kernels cut time by a further **15.55%**. All **15 out of 15** matched renders with Krea2-SM75 have identical native RGB, including the warm-ups.
+> **Not a graph node:** this extension currently registers `NODE_CLASS_MAPPINGS = {}` and activates automatically at ComfyUI startup. It patches Krea 2 `Attention.forward`, `RMSNorm.forward`, and `SingleStreamBlock.forward` in place after strict version, source-hash, and runtime checks. There is no custom node to search for or add in the workflow editor.
 
-[Get the example workflow](workflows/krea2-w4a4.json) · [Install from source](#install-from-source) · [Compare with Turing Utils](#comparison-with-turing-utils) · [Cloud validation](#cloud-validation) · [Measurements and reproduction](benchmarks/comparison.md)
+> **ComfyUI Manager status:** this repository includes `pyproject.toml`, `requirements.txt`, and a safe `install.py` hook, so you can install it via **ComfyUI Manager → Install via Git URL**. It is not yet published to the **Comfy Registry** (needs a registered `PublisherId` in `pyproject.toml`), and no prebuilt `.dll`/`.so` binaries are shipped in releases. If the CUDA toolchain is unavailable when `install.py` runs, it logs instructions and keeps stock PyTorch active.
 
-## From original checkpoints to optimized inference
+An early archived series with the original Moody v4 checkpoint recorded about **49.43 s per image**. Direct W4A4 ConvRot conversion (from our companion [SM75 Quant Lab](https://github.com/Lotargo/sm75-quant-lab)) plus this extension brought warm **896 × 1152** generation (8 steps) down to **13.889 s** on an RTX 2070 Super (8 GiB VRAM). With W4A4 weights held fixed, our CUDA kernels cut execution time by a further **15.55%**, and **15/15 matched renders** retained exact native RGB (including warm-ups).
 
-This extension is the runtime component of our [SM75 Quant Lab](https://github.com/Lotargo/sm75-quant-lab). We started with Krea 2 checkpoints released by their respective model authors, then developed two complementary optimizations.
+[Install from source](#install-from-source) · [Compatibility](#compatibility) · [Example workflows](#example-workflows) · [Comparison with Turing Utils](#comparison-with-turing-utils) · [Cloud validation](#cloud-validation) · [Raw evidence](benchmarks/comparison.md)
 
-- **Weight conversion.** Our tools convert original BF16 or F32 tensors directly into native INT8 and W4A4 ConvRot checkpoints, with reconstruction-error and payload checks. For Moody v4, direct BF16 → INT8 reduced sampled relative weight reconstruction error from 3.7475% in our earlier FP8-derived conversion to 0.8998%. Direct BF16 → W4A4 improved relative L2 reconstruction error from 17.088% to 16.541% compared with the intermediate INT8 route. The converter uses ConvRot primitives from comfy-kitchen, and ComfyUI provides standard model loading and execution. [Conversion tools and results](https://github.com/Lotargo/sm75-quant-lab).
-- **CUDA specialization.** We implemented grouped FP16 attention, fused Q/K RMSNorm, RoPE and attention gating, plus fused block normalization, modulation and gated residual operations. The extension preserves intermediate FP16 rounding and verifies new supported shapes against PyTorch.
+## Install from source
 
-The 49.425 s historical median comes from 12 real jobs in two archived sessions using the original released Moody v4 file. The per-job graph settings are unavailable. The later 13.889 s measurement is the median of three warm images in a controlled W4A4 graph. [Historical timings and current data](benchmarks/turing-utils-comparison.json).
+Build in the Python environment that launches ComfyUI.
 
-The controlled pre-unlock Turbo v4 experiment isolated weight conversion and native execution at 896 × 1152, eight steps, CFG 1, with the same seeds and graph.
+- **CUDA Toolkit 13.0** (`nvcc` on `PATH`).
+- **Windows:** Visual Studio 2022 with **MSVC 14.43**, run from an x64 Developer PowerShell for that toolset.
+- **Linux:** CUDA-compatible C++ compiler and `nvcc` on `PATH`.
+
+From your ComfyUI directory:
+
+```powershell
+cd custom_nodes
+git clone https://github.com/Lotargo/ComfyUI-Krea2-SM75.git
+cd ComfyUI-Krea2-SM75
+git clone https://github.com/NVIDIA/cutlass.git cutlass
+git -C cutlass checkout da5e086dab31d63815acafdac9a9c5893b1c69e2
+python build.py --cutlass cutlass
+```
+
+The build writes three libraries into the extension folder:
+
+- **Windows:** `grouped.dll`, `edge.dll`, `blocks.dll`
+- **Linux:** `libgrouped_sm75.so`, `libedge_sm75.so`, `libblocks_sm75.so`
+
+Restart ComfyUI and check the server log for:
+
+```text
+[Krea2-SM75] ready, guarded FP16 attention
+[Krea2-SM75] ready, guarded FP16 block operations
+```
+
+Keep `__init__.py`, `grouped.py`, `edge_ops.py`, `block_ops.py`, `block_patch.py`, and the three compiled platform libraries together in the extension directory. Linux compilation and loading passed for all three libraries; the T4 cloud series ran the equivalent Linux adaptation of the previous revision. [Build verification](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/cloud/linux-portability-verification.json).
+
+### Controls and logs
+
+- Keep using your normal Krea 2 graph and the standard **Load Diffusion Model** node.
+- The first run on a new tensor shape performs an exact PyTorch equality check and logs `verified L=...` (attention) or an operation-specific `verified` line (block ops), so the first frame can be slower.
+- Every 224 accelerated calls or blocks, the log prints running counts.
+- **Attention only (disable block kernels):** set `KREA2_SM75_BLOCKS_DISABLE=1` before starting ComfyUI.
+- **Disable everything (stock ComfyUI):** create an empty file named `DISABLED` inside the extension folder or set `KREA2_SM75_DISABLE=1`, then restart.
+
+### ComfyUI Manager and Registry status
+
+Included packaging files:
+
+- `pyproject.toml` (PEP 621 + `[tool.comfy]` metadata; uncomment and set your `PublisherId` from `registry.comfy.org` before running `comfy node publish`).
+- `requirements.txt` (empty by design so host `torch` / `comfy-kitchen` pins are not disturbed).
+- `install.py` (automatically runs `build.py` when SM75, `torch 2.13.0+cu130`, `nvcc`, and MSVC/`cl` on Windows are present; otherwise prints manual instructions and exits `0` cleanly).
+
+To install via **ComfyUI Manager → Install via Git URL**, paste `https://github.com/Lotargo/ComfyUI-Krea2-SM75`. Prebuilt binaries are not published yet, so Windows users without an active VS 2022 Developer environment should run `python build.py --cutlass cutlass` manually afterwards.
+
+Remaining steps for public Comfy Registry listing:
+
+1. Set your registered `PublisherId` in `pyproject.toml`.
+2. Decide whether to ship prebuilt Windows/Linux binaries via GitHub Releases (optional).
+3. Decide whether to keep the automatic startup patch (`NODE_CLASS_MAPPINGS = {}`) or expose an explicit opt-in node (similar to `WanExactSM75` in the lab repo).
+
+## Compatibility
+
+This extension enforces **strict startup pins**. If any pin differs, it logs a warning and leaves stock ComfyUI execution untouched:
+
+- **GPU:** NVIDIA Turing, compute capability **7.5**, FP16 attention.
+- **OS:** Windows x64 or Linux x86_64.
+- **PyTorch:** `2.13.0+cu130` (exact match checked in `__init__.py` and `block_patch.py`).
+- **comfy-kitchen:** `0.2.42` (exact match).
+- **ComfyUI:** `0.47.3`, revision `e99239b` (SHA-256 verified for `comfy/ldm/krea2/model.py`, `comfy/ldm/flux/math.py`, and `comfy/ldm/modules/attention.py`).
+- **Model shape:** Krea 2 with 48 query heads, 12 K/V heads, head dim 128, batch size 1, sequence length **2048–12288**, and the supported reference mask.
+
+On the first eligible shape, device, and mask kind, attention and block ops are checked against PyTorch for exact equality. Unsupported calls or failed checks fall back to stock PyTorch.
+
+Pixel equality here means identical decoded RGB against stock ComfyUI **with the same checkpoint, workflow, and seed**. Changing weight precision (quantization) is covered separately in [SM75 Quant Lab](https://github.com/Lotargo/sm75-quant-lab#step-2-quantize-directly-from-the-cleanest-available-source).
+
+## Example workflows
+
+Both importable graphs use nine **standard** ComfyUI nodes (no custom nodes), fixed seeds, 8 Euler/simple steps, CFG 1, and an `896 × 1152` latent. They require converted weights produced separately with SM75 Quant Lab.
+
+| Workflow | Positive text tokens | Seed |
+|---|---:|---:|
+| [Krea 2 W4A4](workflows/krea2-w4a4.json) | 42 | 27001 |
+| [Krea 2 W4A4, long prompt](workflows/krea2-w4a4-long.json) | 638 | 27003 |
+
+Expected model files:
+
+| ComfyUI model directory | Expected filename |
+|---|---|
+| `models/diffusion_models/` | `Krea2Turbo18plusv4-W4A4-ConvRot-from-F32.safetensors` |
+| `models/text_encoders/` | `qwen3vl_4b-INT8-ConvRot.safetensors` |
+| `models/vae/` | `qwen_image_vae.safetensors` |
+
+Obtain the original diffusion checkpoint from its author, and the scaled FP8 [source text encoder](https://huggingface.co/Comfy-Org/Krea-2/blob/main/text_encoders/qwen3vl_4b_fp8_scaled.safetensors) and [Qwen Image VAE](https://huggingface.co/Comfy-Org/Krea-2/tree/main/vae) from the Krea 2 distribution. From a checkout of [SM75 Quant Lab](https://github.com/Lotargo/sm75-quant-lab/blob/main/docs/reproduce.md), run in your ComfyUI Python environment:
+
+```powershell
+python tools/quantize.py original-turbo-v4-f32.safetensors Krea2Turbo18plusv4-W4A4-ConvRot-from-F32.safetensors --architecture krea2 --format w4a4
+python tools/convert_encoder.py qwen3vl_4b_fp8_scaled.safetensors qwen3vl_4b-INT8-ConvRot.safetensors
+```
+
+Place the files in the folders above (or select your own compatible Krea 2 checkpoint and encoder in the loaders) using the default weight dtype. Model weights are not included in this repository.
+
+Both workflows were exported, re-imported, and rendered in ComfyUI 0.47.3, matching the recorded native RGB hashes. [Workflow verification](workflows/verification.json).
+
+## What this extension implements
+
+This repository is the runtime component of [SM75 Quant Lab](https://github.com/Lotargo/sm75-quant-lab). Acceleration comes from two separate stages:
+
+- **Weight conversion (in SM75 Quant Lab):** direct BF16/F32 -> native INT8 / W4A4 ConvRot conversion using comfy-kitchen ConvRot primitives, with reconstruction-error and payload checks. On Moody v4, direct BF16 -> INT8 cut sampled relative L2 weight error from `3.7475%` (earlier FP8 route) to `0.8998%`; direct BF16 -> W4A4 improved relative L2 error from `17.088%` to `16.541%` versus the intermediate INT8 route.
+- **CUDA specialization (this repo):** grouped FP16 attention avoiding K/V copies, fused Q/K RMSNorm + RoPE + attention gating, and fused single-stream block normalization, modulation, and gated residuals preserving intermediate FP16 rounding.
+
+The historical 49.425 s Moody v4 median comes from 12 jobs in two archived sessions on the original released checkpoint (per-job graph settings unavailable). In the controlled pre-unlock Turbo v4 series (896 × 1152, 8 steps, CFG 1, matched seeds):
 
 | Weight representation | File size (GB) | Warm full-job median |
 |---|---:|---:|
@@ -25,11 +127,19 @@ The controlled pre-unlock Turbo v4 experiment isolated weight conversion and nat
 | Our INT8 ConvRot | 13.79 | 24.00 s |
 | Our W4A4 ConvRot | 7.54 | **16.66 s** |
 
-*The FP16-labelled source file contains 0.665 GB of FP8 tensors.* The INT8 file in this early series was converted to Q8_CR and losslessly repacked into native safetensors. W4A4 was converted directly from F32. Conversion and native execution reduced warm time by 45.0% for INT8 and 61.9% for W4A4 in that matched series. The following comparisons isolate the additional runtime contribution of our CUDA kernels using fixed converted W4A4 weights. [Original matched quantization report](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/krea2-pre-unlock-20261220-report.md) · [Conversion and repacking history](https://github.com/Lotargo/sm75-quant-lab/blob/main/docs/history.md#keeping-the-same-int8-weights-in-safetensors).
+*\*Contains 0.665 GB of FP8 tensors. INT8 in this early series came from Q8_CR losslessly repacked into safetensors; W4A4 was converted directly from F32. Conversion and native execution cut warm time by 45.0% (INT8) and 61.9% (W4A4).* [Matched quantization report](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/krea2-pre-unlock-20261220-report.md) · [Conversion and repacking history](https://github.com/Lotargo/sm75-quant-lab/blob/main/docs/history.md#keeping-the-same-int8-weights-in-safetensors).
+
+![Moody Krea 2 v4 portrait comparison, seed 26001: INT8 ConvRot, W4A4 via FP8/INT8, and W4A4 direct from BF16](benchmarks/images/portrait-moody-v4-seed26001.png)
+
+![Krea 2 Turbo 18plus v4 portrait comparison, seed 26000: F32 source, INT8 ConvRot, and W4A4 ConvRot](benchmarks/images/portrait-turbo-v4-seed26000.png)
+
+On close-up portraits, **F32**, **INT8**, and **W4A4** keep very similar pose, face, and framing (with slightly softer skin/freckle detail and minor background shifts under W4A4). On wider scenes like the station test below, W4A4 can shift geometry more noticeably while INT8 stays close to BF16/FP8.
+
+> **Practical guideline:** in our tested scenes, W4A4 works well for fast portrait iteration and non-architectural subjects where exact rigid geometry is not critical; when strict architecture, perspective, or fine object details matter, INT8 is the safer choice. Always compare both on your own seeds. The underlying methodology (native ConvRot + direct conversion + exact SM75 kernels) is general, while these public scripts and kernels target the checked Krea 2 shapes.
 
 ## Comparison with Turing Utils
 
-We compared our extension with [ComfyUI Turing Utils](https://github.com/wjie98/comfyui-turing-utils/blob/0b5218fb38ea533bff02658c267ca69273e0cec2/README.md) using the same RTX 2070 Super, our converted weights, text encoder, prompts, seeds and sampling settings. Native execution and Krea2-SM75 use the standard loader. Turing Utils uses its own ConvRot loader with `force_int8_gemm=false`. Turing Utils was built from commit `0b5218f` with kernel package 0.48.0 for SM75. W8A8 and Sage refer to its attention backends. Every DiT in these tests uses our W4A4 ConvRot checkpoint.
+Matched test against [ComfyUI Turing Utils](https://github.com/wjie98/comfyui-turing-utils/blob/0b5218fb38ea533bff02658c267ca69273e0cec2/README.md) (`0b5218f`, kernel package `0.48.0` for SM75) on the same RTX 2070 Super with identical converted W4A4 weights, text encoder, prompts, seeds, and sampling settings. Native ComfyUI and Krea2-SM75 use the standard loader; Turing Utils uses its ConvRot loader with `force_int8_gemm=false`.
 
 ### Moody v4 | 896 × 1152
 
@@ -43,7 +153,7 @@ We compared our extension with [ComfyUI Turing Utils](https://github.com/wjie98/
 
 ![Five matched 1 MP renders from seed 27001, showing identical output for native ComfyUI, Krea2-SM75 and Turing SDPA](benchmarks/images/moody-1mp-seed27001.png)
 
-All five configurations ran three warm seeds. Krea2-SM75 reduced time by 15.55% against native execution. Here W8A8 had the shortest time, 0.462 s ahead of Krea2-SM75, with changes in composition and details in each matched image.
+Krea2-SM75 cut time by 15.55% versus native execution. W8A8 finished 0.462 s faster here while altering composition and details in every matched image.
 
 ### Resolution scaling
 
@@ -55,7 +165,7 @@ All five configurations ran three warm seeds. Krea2-SM75 reduced time by 15.55% 
 
 ![End-to-end timing comparison and scaling by resolution](benchmarks/images/moody-timing.png)
 
-The 1 MP row and the first scaling point in the chart use the three-run median, and each higher resolution has one matched warm measurement. Krea2-SM75 preserved every corresponding native RGB image at all three resolutions. The W8A8 advantage in elapsed time was larger at the measured higher resolutions. [3 MP image comparison](benchmarks/images/moody-3mp-seed27001.png).
+The 1 MP row uses three-run medians; higher resolutions have one matched warm measurement each. Krea2-SM75 matched native RGB at all three resolutions. [3 MP image comparison](benchmarks/images/moody-3mp-seed27001.png).
 
 ### Long prompts | Turbo v4, 638 text tokens
 
@@ -69,23 +179,17 @@ The 1 MP row and the first scaling point in the chart use the three-run median, 
 
 ![Long-prompt outputs from all five configurations with the same seed 27003](benchmarks/images/turbo-long-seed27003.png)
 
-During the long-prompt experiment, both W8A8 and Sage executed their kernels for the 638-token text sequence and the 4670-token joint sequence. In the short Turbo series, the traced W8A8 text-attention call used the standard fallback because 42 tokens fall below the split-attention kernel's 64-token minimum.
+Both W8A8 and Sage executed their kernels on the 638-token text sequence and the 4670-token joint sequence. In the short Turbo series (42 tokens), traced W8A8 text attention fell back because 42 is below the split-attention kernel's 64-token minimum. On the two shared seeds between short and long Turbo series, W8A8's time lead over Krea2-SM75 grew from **0.453 s to 1.111 s**, while its median SSIM against native dropped from `0.688` to `0.574`. Krea2-SM75 kept exact RGB.
 
 ![Time and native-image fidelity with 42 and 638 text tokens](benchmarks/images/turbo-prompt-length.png)
 
-On the two shared seeds between the short and long Turbo series, the W8A8 time advantage over Krea2-SM75 grew from **0.453 s to 1.111 s**. Its median SSIM against the corresponding native image changed from 0.688 to 0.574. Our RGB remained identical. These are measurements of two different prompts (the negative prompt also changed, with CFG 1 and cached conditioning). Each prompt uses its own native reference.
-
-[Short-prompt Turbo comparison](benchmarks/images/turbo-short-seed27001.png) · Full-size images for long-prompt seed 27003 ([native](examples/long-638/stock.png), [Krea2-SM75](examples/long-638/krea2-sm75.png), [W8A8](examples/long-638/turing-w8a8.png), [Sage](examples/long-638/turing-sage.png), [SDPA](examples/long-638/turing-sdpa.png)).
-
-The current head-to-head series contains 61 completed jobs, including 42 warm measurements. [Full per-seed timings, graph and RGB checks, VRAM and fidelity metrics](benchmarks/comparison.md) · [Machine-readable evidence](benchmarks/turing-utils-comparison.json).
+[Short-prompt Turbo comparison](benchmarks/images/turbo-short-seed27001.png) · Full-size PNGs for long-prompt seed 27003 ([native](examples/long-638/stock.png), [Krea2-SM75](examples/long-638/krea2-sm75.png), [W8A8](examples/long-638/turing-w8a8.png), [Sage](examples/long-638/turing-sage.png), [SDPA](examples/long-638/turing-sdpa.png)) · [Full per-seed report (61 jobs, 42 warm)](benchmarks/comparison.md) · [Machine-readable evidence](benchmarks/turing-utils-comparison.json).
 
 ## Cloud validation
 
-We reproduced the additional CUDA kernel improvements on two independent Tesla T4 workers in Colab and Kaggle. Each paired comparison uses the same converted checkpoint, graph, prompt and seed. All **44/44 paired T4 images matched stock RGB**, including the initial jobs and the exact laptop-encoder trial.
+Reproduced on two independent Tesla T4 workers (Colab and Kaggle) with identical checkpoints, graphs, prompts, and seeds per pair. All **44/44 paired T4 images matched stock RGB**, including initial runs and the exact laptop-encoder check.
 
-### From published weights to our converted weights and CUDA kernels
-
-Official Turbo warm full-job medians at 896 × 1152, eight steps.
+Official Turbo warm full-job medians at 896 × 1152, 8 steps:
 
 | GPU and series | Published FP8 scaled (s) | Our INT8, native → SM75 (s) | Our W4A4, native → SM75 (s) |
 |---|---:|---:|---:|
@@ -94,7 +198,7 @@ Official Turbo warm full-job medians at 896 × 1152, eight steps.
 | Kaggle T4, corrected loader rerun | n/a | 42.078 → 37.447 | 25.955 → **22.683** |
 | Colab L4, native Ada | 16.804 | 13.431 | **9.805** |
 
-Single converted-weight values are native execution, and arrows compare the same weights with and without our additional kernels. The original FP8 on Kaggle was measured in the initial series. The independently converted official W4A4 payload on L4 differs from the T4 payload. On L4 the separate native BF16 check gave 20.374 s. On Colab T4, conversion with native execution saved 28.1584 s and our additional kernels saved 6.1816 s. The combined improvement was 61.28% less time, with 82% of that measured time saving coming from conversion and native execution.
+On Colab T4, conversion + native execution saved 28.1584 s and our additional kernels saved 6.1816 s (61.28% total reduction; 82% of saving came from conversion + native execution). On L4, a separate native BF16 check took 20.374 s.
 
 | Our W4A4 conversion of official Turbo | Colab native → SM75 | Kaggle corrected native → SM75 |
 |---|---:|---:|
@@ -102,11 +206,7 @@ Single converted-weight values are native execution, and arrows compare the same
 | 1232 × 1632 | 68.323 → **55.951 s** | 69.101 → **55.492 s** |
 | 1504 × 2000 | 124.809 → **99.041 s** | 124.853 → **98.551 s** |
 
-These scaling measurements use the converted W4A4 file throughout each paired comparison. The Colab pair at 1 MP isolates the 22.17% additional time reduction from our CUDA kernels.
-
 ![Official Krea 2 Turbo on Colab T4, same seed and different weight representations](benchmarks/images/cloud-krea2-quality-seed27001.png)
-
-The images above illustrate the weight conversion comparison. For the kernel-only experiments, each accelerated image matches the corresponding native image with the same weights.
 
 | Our exact Turbo18plus v4 W4A4 | Colab T4 native → SM75 | Kaggle T4 native → SM75 | Colab L4, native Ada |
 |---|---:|---:|---:|
@@ -114,86 +214,16 @@ The images above illustrate the weight conversion comparison. For the kernel-onl
 | 1248 × 1600 | 67.102 → **55.316 s** | 66.698 → **54.296 s** | 23.493 s |
 | 1536 × 1952 | 123.787 → **97.101 s** | 121.816 → **95.267 s** | 39.326 s |
 
-The 1 MP rows use the median of three warm jobs, and the larger sizes use one matched warm job each. The two exact v4 checkpoint files were verified by their original SHA-256 on all three workers. At 1 MP, our exact v4 INT8 also gave 41.975 → 37.218 s in Colab T4, 41.236 → 36.926 s in Kaggle T4 and 13.441 s in native execution on L4. The L4 series evaluates our converted weights through the native Ada backend. Our SM75 CUDA kernels target Turing. Cross-device RGB hashes differed even with identical weight files. The within-device T4 results retained the same RGB when the kernel extension was enabled.
+The 1 MP rows are three-run warm medians; larger sizes are single matched warm runs. Cross-device RGB hashes differed even with identical weight files, while within each T4 worker the extension preserved exact RGB. Full-size 896 × 1152 Colab T4 PNGs for seed 26011 ([stock](examples/cloud-t4-26011/stock.png), [Krea2-SM75](examples/cloud-t4-26011/krea2-sm75.png)) both decode to RGB SHA-256 `8bc64c933f10959961c8f2639caca863a61d98d50a104ea8962b276f10d7d2ae`.
 
-[Exact v4 images on T4](benchmarks/images/cloud-turbo-v4-quality-seed26011.png) · [Exact local pipeline on laptop and T4](benchmarks/images/local-kaggle-exact-pipeline.png) · [Official Turbo on L4](benchmarks/images/cloud-l4-krea2-quality-seed27001.png) · [Exact v4 on L4](benchmarks/images/cloud-l4-turbo-v4-quality-seed26011.png).
+[Exact v4 images on T4](benchmarks/images/cloud-turbo-v4-quality-seed26011.png) · [Exact local pipeline on laptop and T4](benchmarks/images/local-kaggle-exact-pipeline.png) · [Official Turbo on L4](benchmarks/images/cloud-l4-krea2-quality-seed27001.png) · [Exact v4 on L4](benchmarks/images/cloud-l4-turbo-v4-quality-seed26011.png) · [Full cloud report](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/cloud-validation-20261221.md) · [Cloud data](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/cloud-validation.json) · [Cloud reproduction](https://github.com/Lotargo/sm75-quant-lab/blob/main/docs/reproduce.md#reproduce-the-cloud-series).
 
-The original 896 × 1152 W4A4 Colab T4 PNGs for seed 26011 are available separately ([stock](examples/cloud-t4-26011/stock.png), [Krea2-SM75](examples/cloud-t4-26011/krea2-sm75.png)). Both decode to the RGB SHA-256 `8bc64c933f10959961c8f2639caca863a61d98d50a104ea8962b276f10d7d2ae`.
-
-[Full cloud report](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/cloud-validation-20261221.md) · [Timing and RGB hash data](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/cloud-validation.json) · [Cloud charts](https://github.com/Lotargo/sm75-quant-lab/blob/main/charts/README.md) · [Cloud reproduction](https://github.com/Lotargo/sm75-quant-lab/blob/main/docs/reproduce.md#reproduce-the-cloud-series).
-
-## Example workflows
-
-The extension activates automatically at ComfyUI startup. Both examples contain nine standard ComfyUI nodes, with a fixed seed, eight Euler/simple steps, CFG 1 and a 896 × 1152 latent.
-
-| Importable workflow | Positive text tokens | Seed |
-|---|---:|---:|
-| [Krea 2 W4A4](workflows/krea2-w4a4.json) | 42 | 27001 |
-| [Krea 2 W4A4, long prompt](workflows/krea2-w4a4-long.json) | 638 | 27003 |
-
-The provided workflows select the following files.
-
-| ComfyUI model directory | Expected file |
-|---|---|
-| `models/diffusion_models/` | `Krea2Turbo18plusv4-W4A4-ConvRot-from-F32.safetensors` |
-| `models/text_encoders/` | `qwen3vl_4b-INT8-ConvRot.safetensors` |
-| `models/vae/` | `qwen_image_vae.safetensors` |
-
-Create the converted weights with our [SM75 Quant Lab converter](https://github.com/Lotargo/sm75-quant-lab/blob/main/docs/reproduce.md). Obtain the original diffusion checkpoint from its author. The scaled FP8 [source text encoder](https://huggingface.co/Comfy-Org/Krea-2/blob/main/text_encoders/qwen3vl_4b_fp8_scaled.safetensors) and [Qwen Image VAE](https://huggingface.co/Comfy-Org/Krea-2/tree/main/vae) are available in the Krea 2 model distribution.
-
-From a checkout of SM75 Quant Lab, using your ComfyUI Python environment, substitute the path to your original source checkpoint in the following commands.
-
-```powershell
-python tools/quantize.py original-turbo-v4-f32.safetensors Krea2Turbo18plusv4-W4A4-ConvRot-from-F32.safetensors --architecture krea2 --format w4a4
-python tools/convert_encoder.py qwen3vl_4b_fp8_scaled.safetensors qwen3vl_4b-INT8-ConvRot.safetensors
-```
-
-Put the resulting files in their model directories, or select your compatible Krea 2 checkpoint and encoder in their respective loaders. Use the default weight dtype. Model weights are obtained or converted separately.
-
-Import either JSON into ComfyUI, select your installed files if their names differ, and queue the graph. Both workflows were exported, re-imported and rendered through ComfyUI 0.47.3. The resulting RGB hashes exactly match the recorded native references. [Workflow verification](workflows/verification.json)
-
-## Compatibility
-
-- NVIDIA Turing with compute capability 7.5 and FP16 attention.
-- Windows x64 and Linux x86_64, PyTorch 2.13.0+cu130, comfy-kitchen 0.2.42 and the verified ComfyUI 0.47.3 revision `e99239b`.
-- Krea 2 with 48 query heads, 12 K/V heads, head dimension 128, batch 1, eligible sequence sizes 2048–12288 and the supported reference mask.
-
-The extension checks library versions, ComfyUI source hashes and input properties. On the first eligible tensor shape, device and mask kind, it compares attention against PyTorch. Normalization, modulation and residual operations are verified independently for new eligible shapes. The fused block path supports the checked single-stream graph with batch one. The native reference-specific modulation path remains available, including the guarded RMSNorm operation. Unsupported calls and failed equality checks retain the native path. The first generation can take longer due to those checks.
-
-Pixel equality is defined as decoded RGB equality to stock ComfyUI with the same checkpoint, workflow and seed. Quantization quality is covered by the separate [weight-conversion research](https://github.com/Lotargo/sm75-quant-lab#which-source-should-you-quantize).
-
-## Install from source
-
-Use the Python environment that starts ComfyUI. Install CUDA Toolkit 13.0. On Windows, install Visual Studio 2022 MSVC 14.43 and open an x64 Developer PowerShell for that toolset. On Linux, use a CUDA-compatible C++ compiler and make `nvcc` available on PATH. From the ComfyUI installation directory run the following in the selected Python environment.
-
-```powershell
-cd custom_nodes
-git clone https://github.com/Lotargo/ComfyUI-Krea2-SM75.git
-cd ComfyUI-Krea2-SM75
-git clone https://github.com/NVIDIA/cutlass.git cutlass
-git -C cutlass checkout da5e086dab31d63815acafdac9a9c5893b1c69e2
-python build.py --cutlass cutlass
-```
-
-The build produces `grouped.dll`, `edge.dll` and `blocks.dll` on Windows or `libgrouped_sm75.so`, `libedge_sm75.so` and `libblocks_sm75.so` on Linux in the extension folder. Restart ComfyUI and look for the following in the server log.
-
-```text
-[Krea2-SM75] ready, guarded FP16 attention
-[Krea2-SM75] ready, guarded FP16 block operations
-```
-
-The runtime consists of `__init__.py`, `grouped.py`, `edge_ops.py`, `block_ops.py`, `block_patch.py` and the three platform libraries. Keep these files together in a matching ComfyUI installation. The Linux build and import check passed for all three libraries. The T4 inference series used the equivalent Linux adaptation of the earlier runtime revision. [Build verification and data](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/cloud/linux-portability-verification.json).
-
-Use your regular Krea 2 workflow and standard Load Diffusion Model node. The first successful acceleration of a shape logs `verified L=...` for attention or an operation-specific `verified` entry for block operations. Every 224 accelerated calls or blocks, the log reports the respective counts.
-
-For matched A/B tests, set `KREA2_SM75_BLOCKS_DISABLE=1` before starting ComfyUI to use the attention specialization with stock block operations. Create a file named `DISABLED` inside this extension directory or set `KREA2_SM75_DISABLE=1` to select stock ComfyUI for both. Restart after changing either setting. [Reproducing the Turing Utils comparison](benchmarks/comparison.md#reproduction).
-
-## Earlier kernel measurements
+## Earlier attention-only measurements
 
 <details>
-<summary>Verified attention, block kernels and installed VEIL workflows</summary>
+<summary>Turbo v4, Moody v4, and Edit paired runs</summary>
 
-The earlier Turbo v4 series used our W4A4 checkpoint and included our prior normalization and residual kernels in both conditions. The Moody v4 attention-only experiments used converted weights and disabled those earlier kernels in both conditions.
+The earlier Turbo v4 series used our W4A4 checkpoint with prior normalization and residual kernels enabled on both sides. The Moody v4 attention-only runs disabled those earlier kernels on both sides.
 
 | Workflow | Reference (s) | SM75 (s) | Time saved |
 |---|---:|---:|---:|
@@ -203,19 +233,7 @@ The earlier Turbo v4 series used our W4A4 checkpoint and included our prior norm
 | Moody v4 W4A4, 896 × 1152 | 16.447 | 15.701 | 4.5% |
 | Moody v4 W4A4 Edit | 70.512 | 60.652 | 14.0% |
 
-The first Turbo row uses medians of three warm pairs. The other rows use one matched pair each. All images and compared intermediate DiT tensors matched in these studies. [Turbo report](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/krea2-exact-attention-sm75-20261221.md) · [Moody and Edit report](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/krea2-moody-sm75-20261221.md)
-
-The subsequent block-operation experiment used VEIL's actual Create workflows, SDA LoRA and two sampling stages, with attention specialization enabled throughout.
-
-| Moody v4 W4A4 Create | Attention only (s) | With block operations (s) | Time saved |
-|---|---:|---:|---:|
-| 896 × 1152 | 18.689 | 17.552 | 6.1% |
-| 1232 × 1632 | 47.415 | 41.280 | 12.9% |
-| 1504 × 2000 | 77.512 | 74.359 | 4.1% |
-
-The first row is the median of three warm pairs, including one slower run with the new kernels. The larger sizes use one pair each. Additional matched Moody INT8 and BackTo2K W4A4 Edit jobs completed after switching models. All seven RGB pairs matched exactly, and all 24 runtime shape checks succeeded. Stable speed-up for INT8 and Edit remains to be established with warm repeated measurements.
-
-A separate check of the installed extension completed a warm VEIL Create render in 15.595 s and a warm single-sampler Moody graph in 13.775 s. The four control renders from that check matched the previous RGB hashes for their respective graphs and seeds exactly. [Full block-kernel and installation report](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/veil-krea2-block-kernels-20261221.md) · [Native INT8 and W4A4 weight-mode report](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/veil-krea2-weight-modes-20261221.md)
+The first Turbo row uses medians of three warm pairs; the others use one matched pair each. All images and compared intermediate DiT tensors matched. [Turbo report](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/krea2-exact-attention-sm75-20261221.md) · [Moody and Edit report](https://github.com/Lotargo/sm75-quant-lab/blob/main/evidence/krea2-moody-sm75-20261221.md).
 
 </details>
 

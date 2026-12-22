@@ -1,0 +1,2 @@
+# Runtime dependencies (ComfyUI 0.47.3, PyTorch 2.13.0+cu130, comfy-kitchen 0.2.42)
+# are provided by the host ComfyUI installation and intentionally not reinstalled here.

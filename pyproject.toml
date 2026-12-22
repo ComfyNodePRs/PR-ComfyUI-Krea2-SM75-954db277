@@ -1,0 +1,17 @@
+[project]
+name = "krea2-sm75"
+description = "Guarded, RGB-identical FP16 CUDA acceleration for supported Krea 2 workflows on NVIDIA Turing (SM75). Automatic startup patch (no graph node)."
+version = "0.1.0"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/Lotargo/ComfyUI-Krea2-SM75"
+Documentation = "https://github.com/Lotargo/sm75-quant-lab"
+
+[tool.comfy]
+# Set your registered @handle from https://registry.comfy.org before running `comfy node publish`.
+# PublisherId = "<your-comfy-registry-id>"
+DisplayName = "Krea 2 SM75 Accelerator"
+Icon = ""
